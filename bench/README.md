@@ -66,6 +66,15 @@ SKIP_SETUP=1 TAG=run2 ./run_all.sh   # повтор без установки, �
 берутся только официальным загрузчиком с проверкой MD5 и SHA-256 из этого файла. ONNX (`asr.py export`) при
 загрузке код не исполняет, но официальный ONNX-путь для длинного аудио не отдаёт таймкоды слов (см. TASK.md).
 
+## Замеры TASK-03 (в `run_all.sh` не входят)
+| Скрипт | Что меряет | Результат |
+|---|---|---|
+| `single_pass.py` | «рабочая копия + рендер» против «один проход из исходника» на s01, syn01 и первых 61 с s03: время, CPU, RAM, синхрон в конце, SSIM; `--cpus 0-1` — условия воркера | `results/single-pass-<tag>.csv` |
+| `memes_embed.py` | USER-bge-m3 против Qwen3-Embedding-0.6B на библиотеке `/data/memes`: 23 проверочные фразы и 12 нейтральных, top-1 / top-3, порог, время; запуск внутри образа воркера: `docker compose exec -T worker python3 - < bench/memes_embed.py` | `results/memes-embed-<tag>.json` |
+| `splice_check.py` | результат `process`: склейки на итоговой шкале, громкость на стыке, фрагменты для прослушивания, синхрон, `.srt`, метаданные; запуск: `docker compose exec -T worker python3 - /data/jobs/<папка> < bench/splice_check.py` | `results/splices-<имя>.json` |
+
+Модели эмбеддингов: Hugging Face `deepvk/USER-bge-m3` @ `0cc6cfe48e260fb0474c753087a69369e88709ae` (выбрана, `model.safetensors` SHA-256 `e6aa9c8e51a60ff383186a2f28f658305ba4ad23d2fa24296607885458ef2733`) и `Qwen/Qwen3-Embedding-0.6B` @ `97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3` (для сравнения); только safetensors и конфиги, без исполняемого кода; `deploy/fetch-embed.sh`, полный список сумм — `/data/models/embed/<модель>/SHA256SUMS`.
+
 ## Вспомогательные замеры (в `run_all.sh` не входят)
 Сделаны в TASK-01 один раз, результаты — `results/asr-ctc.csv`, `asr-onnx-int8.csv`, `asr-torch-int8.csv` (в колонке `tag` — `ctc`, `onnx-int8`, `torch-int8`). Повторить:
 

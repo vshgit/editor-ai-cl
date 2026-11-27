@@ -63,6 +63,24 @@ docker compose up -d --build   # миграции базы применяютс�
 ```
 Ролик, который обрабатывался в момент перезапуска, продолжается с последнего готового этапа: свой контейнер воркер подхватывает сразу, чужой — через 90 с. Загрузка в браузере докачивается с места остановки.
 
+### Модели (один раз на сервер)
+Только официальные источники; контрольные суммы — рядом с моделями.
+```bash
+# GigaAM-v3 (TASK-01): v3_rnnt, v3_e2e_rnnt + токенизатор, vad -> /data/models/gigaam
+sudo mkdir -p /data/models/gigaam && sudo chown -R 1000:1000 /data/models
+cp /data/bench/models/{v3_rnnt.ckpt,v3_e2e_rnnt.ckpt,v3_e2e_rnnt_tokenizer.model,vad.ckpt} /data/models/gigaam/
+#   (или bench/setup.sh на новом сервере; SHA-256 — bench/results/asr-models.json)
+# эмбеддинги мемов: USER-bge-m3, Hugging Face deepvk/USER-bge-m3, ревизия 0cc6cfe48e260fb0474c753087a69369e88709ae
+deploy/fetch-embed.sh deepvk/USER-bge-m3 0cc6cfe48e260fb0474c753087a69369e88709ae   # -> /data/models/embed/USER-bge-m3 (+SHA256SUMS)
+```
+
+### Конвейер без сайта
+```bash
+docker compose exec worker python3 -m app.cli process /data/samples/<файл>.mp4 --out /data/jobs/cli-<имя> \
+  [--no-dupes] [--no-subs] [--no-color] [--no-memes] [--no-llm]
+```
+В папке: `result-subs.mp4`, `result.mp4`, `result.srt`, `stages.json` (план монтажа и итоги этапов), `summary.json` (время по этапам). Проверка склеек, синхрона и метаданных: `docker compose exec -T worker python3 - /data/jobs/cli-<имя> < bench/splice_check.py` — плюс фрагменты ±1,5 с вокруг каждой склейки в `splices/` для прослушивания.
+
 ### Логи и состояние
 ```bash
 docker compose logs -f app worker        # запросы, этапы роликов, ошибки
@@ -88,6 +106,17 @@ docker compose exec db psql -U montage -d montage -c \
 | `DEMO_SIGNUPS_PER_HOUR_PER_IP` / `DEMO_ACCOUNTS_MAX` | 50 / 300 | лимиты демо-доступа |
 После правки `.env`: `docker compose up -d` (контейнеры пересоздаются с новыми значениями).
 
+### Ошибки загрузки
+Каждый шаг загрузки пишется в лог `app` с id загрузки и временем: `pre-create ok / rejected` (с причиной), `post-finish`, `checked`, `post-terminate`, `discarded`; ошибки, которые увидел браузер (повторы, отказы), — строкой `upload=<id> client ... event=retry|error status=... message=...`.
+```bash
+docker compose logs --since 2h app | grep "upload="            # все загрузки за 2 часа
+docker compose logs app | grep "upload=<id>"                   # одна загрузка: от создания до проверки
+docker compose logs tusd | grep "<id>"                         # то же со стороны tusd (части, байты)
+docker compose exec db psql -U montage -d montage -c \
+  "select id, owner_id, filename, status, created_at, finished_at from uploads order by created_at desc limit 10"
+```
+Логи пропадают при пересоздании контейнеров — если ошибка повторится, сразу запишите время.
+
 ### Проверка
 ```bash
 docker compose --profile test run --rm tests     # автотесты на отдельной базе <db>_test
@@ -109,7 +138,7 @@ scp out.mov dev-vm:/data/samples/
 ```
 Описание роликов — таблица в `docs/TESTING.md`.
 
-### Библиотека мемов (с C5)
+### Библиотека мемов (с C4)
 ```
 /data/memes/
   manifest.json
@@ -130,7 +159,12 @@ scp out.mov dev-vm:/data/samples/
   "source": "свой клип / открытая лицензия + ссылка"
 }
 ```
-Клипы: MP4 H.264, до 1080p, 1,5–4 с. Только свои клипы или клипы под открытой лицензией. Мемотека в интерфейсе (C5) пишет в ту же структуру.
+Клипы: MP4 H.264, до 1080p, **1,5–5 с**, ориентация любая (вертикальный мем — на весь кадр, горизонтальный или квадратный — «наклейкой» поверх стоп-кадра). Только свои клипы или клипы под открытой лицензией: `source` — откуда и на каких условиях.
+
+Импорт и обновление (проверяет JSON, файлы и длительность; мемы, которых нет в манифесте, отключаются):
+```bash
+docker compose exec worker python3 -m app.cli import-memes          # из /data/memes
+```
 
 ## Замеры
 Скрипты — `bench/`, подробная инструкция и переменные окружения — [`bench/README.md`](../bench/README.md). Результаты — `bench/results/` (CSV/JSON в git), тяжёлые файлы — `/data/bench/` на сервере, выводы — `docs/ECONOMICS.md`.
