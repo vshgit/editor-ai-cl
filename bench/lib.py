@@ -18,9 +18,10 @@ from pathlib import Path
 BENCH_DIR = Path(__file__).resolve().parent
 RESULTS_DIR = Path(os.environ.get("BENCH_RESULTS_DIR", BENCH_DIR / "results"))
 SAMPLES_DIR = Path(os.environ.get("SAMPLES_DIR", "/data/samples"))
-WORK_DIR = Path(os.environ.get("BENCH_WORK_DIR", "/data/bench/work"))
-MODELS_DIR = Path(os.environ.get("GIGAAM_MODELS_DIR", "/data/bench/models"))
-VENV_PY = os.environ.get("BENCH_PYTHON", "/data/bench/venv/bin/python")
+BENCH_ROOT = Path(os.environ.get("BENCH_ROOT", "/data/bench"))  # venv, models, work by default
+WORK_DIR = Path(os.environ.get("BENCH_WORK_DIR", BENCH_ROOT / "work"))
+MODELS_DIR = Path(os.environ.get("GIGAAM_MODELS_DIR", BENCH_ROOT / "models"))
+VENV_PY = os.environ.get("BENCH_PYTHON", str(BENCH_ROOT / "venv" / "bin" / "python"))
 IDS_FILE = WORK_DIR / "sample_ids.json"  # id -> file name; stays on the server
 
 VIDEO_EXT = {".mp4", ".mov", ".m4v"}

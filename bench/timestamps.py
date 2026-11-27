@@ -90,7 +90,12 @@ def cut(wav: Path, start: float, end: float, out: Path) -> None:
 
 
 def main() -> None:
-    report = {"date": stamp(), "frame_shift_ms": 40, "models": {}}
+    import argparse
+
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--tag", default="run1")
+    tag = ap.parse_args().tag
+    report = {"tag": tag, "date": stamp(), "frame_shift_ms": 40, "models": {}}
     transcripts = {}
     for m in MODELS:
         report["models"][m] = {}
@@ -132,7 +137,7 @@ def main() -> None:
             ex.append({"start": seg["start"], "end": seg["end"], "v3_rnnt": seg["text"],
                        "v3_e2e_rnnt": e2e[0] if e2e else ""})
     report["verbatim_examples"] = ex[:3]
-    write_json("asr-timestamps.json", report)
+    write_json(f"asr-timestamps-{tag}.json", report)
 
 
 if __name__ == "__main__":

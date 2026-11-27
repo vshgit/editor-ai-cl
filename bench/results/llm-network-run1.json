@@ -1,0 +1,47 @@
+{
+ "date": "2026-11-27 17:49",
+ "checks": [
+  {
+   "name": "gemini",
+   "host": "generativelanguage.googleapis.com",
+   "resolved": true,
+   "addresses": 16,
+   "tries": 3,
+   "http_codes": [
+    "403",
+    "403",
+    "403"
+   ],
+   "curl_errors": [],
+   "tls_verify_ok": true,
+   "http_version": "2",
+   "median_dns_ms": 1,
+   "median_tcp_ms": 113,
+   "median_tls_done_ms": 407,
+   "median_first_byte_ms": 569,
+   "median_total_ms": 1037,
+   "error_message": "Permission denied on the service."
+  },
+  {
+   "name": "groq",
+   "host": "api.groq.com",
+   "resolved": true,
+   "addresses": 4,
+   "tries": 3,
+   "http_codes": [
+    "401",
+    "401",
+    "401"
+   ],
+   "curl_errors": [],
+   "tls_verify_ok": true,
+   "http_version": "2",
+   "median_dns_ms": 4,
+   "median_tcp_ms": 80,
+   "median_tls_done_ms": 170,
+   "median_first_byte_ms": 423,
+   "median_total_ms": 423,
+   "error_message": "Invalid API Key"
+  }
+ ]
+}

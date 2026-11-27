@@ -122,7 +122,7 @@ def main() -> None:
         q = [ssim(sid, ids[sid]) for sid in pick if next(
             r for r in rows if r["id"] == sid)["mode"] == "reencode"]
         print(q)
-        write_csv("prepare-quality.csv", q)
+        write_csv(f"prepare-quality-{a.tag}.csv", q)
 
 
 if __name__ == "__main__":

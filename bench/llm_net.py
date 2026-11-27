@@ -56,9 +56,14 @@ def check(name: str, url: str, tries: int = 3) -> dict:
 
 
 def main() -> None:
-    res = {"date": stamp(), "checks": [check(n, u) for n, u in ENDPOINTS.items()]}
+    import argparse
+
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--tag", default="run1")
+    tag = ap.parse_args().tag
+    res = {"tag": tag, "date": stamp(), "checks": [check(n, u) for n, u in ENDPOINTS.items()]}
     print(json.dumps(res, ensure_ascii=False, indent=1))
-    write_json("llm-network.json", res)
+    write_json(f"llm-network-{tag}.json", res)
 
 
 if __name__ == "__main__":

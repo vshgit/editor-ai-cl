@@ -1,0 +1,178 @@
+{
+ "date": "2026-11-27 17:38",
+ "frame_shift_ms": 40,
+ "models": {
+  "v3_rnnt": {
+   "s02": {
+    "segments": 4,
+    "words": 45,
+    "max_segment_s": 6.3,
+    "start": {
+     "n": 6,
+     "median_signed_ms": 40,
+     "median_abs_ms": 50,
+     "p90_abs_ms": 65,
+     "within_150ms": 1.0
+    },
+    "end": {
+     "n": 5,
+     "median_signed_ms": 200,
+     "median_abs_ms": 200,
+     "p90_abs_ms": 272,
+     "within_150ms": 0.4
+    }
+   },
+   "s03": {
+    "segments": 47,
+    "words": 599,
+    "max_segment_s": 19.2,
+    "start": {
+     "n": 99,
+     "median_signed_ms": 10,
+     "median_abs_ms": 40,
+     "p90_abs_ms": 144,
+     "within_150ms": 0.899
+    },
+    "end": {
+     "n": 103,
+     "median_signed_ms": 40,
+     "median_abs_ms": 70,
+     "p90_abs_ms": 196,
+     "within_150ms": 0.825
+    }
+   }
+  },
+  "v3_e2e_rnnt": {
+   "s02": {
+    "segments": 4,
+    "words": 37,
+    "max_segment_s": 6.3,
+    "start": {
+     "n": 6,
+     "median_signed_ms": 80,
+     "median_abs_ms": 80,
+     "p90_abs_ms": 95,
+     "within_150ms": 1.0
+    },
+    "end": {
+     "n": 6,
+     "median_signed_ms": 60,
+     "median_abs_ms": 70,
+     "p90_abs_ms": 205,
+     "within_150ms": 0.833
+    }
+   },
+   "s03": {
+    "segments": 47,
+    "words": 592,
+    "max_segment_s": 19.2,
+    "start": {
+     "n": 91,
+     "median_signed_ms": 0,
+     "median_abs_ms": 50,
+     "p90_abs_ms": 170,
+     "within_150ms": 0.857
+    },
+    "end": {
+     "n": 90,
+     "median_signed_ms": -50,
+     "median_abs_ms": 90,
+     "p90_abs_ms": 201,
+     "within_150ms": 0.767
+    }
+   }
+  }
+ },
+ "cuts": [
+  {
+   "file": "cut01-s03.wav",
+   "sample": "s03",
+   "start": 39.48,
+   "end": 39.92,
+   "text": "в финальный"
+  },
+  {
+   "file": "cut02-s03.wav",
+   "sample": "s03",
+   "start": 72.04,
+   "end": 73.92,
+   "text": "шевелить головой и"
+  },
+  {
+   "file": "cut03-s03.wav",
+   "sample": "s03",
+   "start": 108.24,
+   "end": 109.68,
+   "text": "макдаубулу что в общем"
+  },
+  {
+   "file": "cut04-s03.wav",
+   "sample": "s03",
+   "start": 153.0,
+   "end": 153.8,
+   "text": "четвертой кубрик"
+  },
+  {
+   "file": "cut05-s03.wav",
+   "sample": "s03",
+   "start": 189.52,
+   "end": 190.84,
+   "text": "предложил макдаулу станцевать"
+  },
+  {
+   "file": "cut06-s03.wav",
+   "sample": "s03",
+   "start": 234.96,
+   "end": 236.28,
+   "text": "слова которой помнил актер"
+  },
+  {
+   "file": "cut07-s03.wav",
+   "sample": "s03",
+   "start": 273.84,
+   "end": 274.72,
+   "text": "съемки апельсина"
+  },
+  {
+   "file": "cut08-s02.wav",
+   "sample": "s02",
+   "start": 5.84,
+   "end": 8.96,
+   "text": "мамочка топ"
+  },
+  {
+   "file": "cut09-s02.wav",
+   "sample": "s02",
+   "start": 15.56,
+   "end": 16.52,
+   "text": "пять самых интересных"
+  },
+  {
+   "file": "cut10-s02.wav",
+   "sample": "s02",
+   "start": 20.84,
+   "end": 22.76,
+   "text": "фактов топ пять самых"
+  }
+ ],
+ "verbatim_examples": [
+  {
+   "start": 0.24,
+   "end": 4.36,
+   "v3_rnnt": "безумец стэнли кубрик и золотной апельсин топ пять фактов",
+   "v3_e2e_rnnt": "Безумец Стэнли Кубрик и Золотой Апельсин. Топ-5 фактов."
+  },
+  {
+   "start": 5.12,
+   "end": 10.399999999999999,
+   "v3_rnnt": "безумец стэнли ку безумец сте безу первый вариант картины который",
+   "v3_e2e_rnnt": "Безумец Стэнли Куб. Безумец. Безумец. Первый вариант картины, который"
+  },
+  {
+   "start": 10.92,
+   "end": 15.16,
+   "v3_rnnt": "первый вариант монтажа который собрал сам кубрик длился четыре часа",
+   "v3_e2e_rnnt": "Первый вариант монтажа, который собрал сам Кубрик, длился 4 часа."
+  }
+ ]
+}

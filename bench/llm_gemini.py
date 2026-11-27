@@ -4,7 +4,7 @@ The key is read from the repo .env (GEMINI_API_KEY) and sent only in the
 x-goog-api-key header. It is never printed or written to results.
 1. list models (small GET) -> pick a Flash model
 2. 2 short generateContent requests with responseSchema (JSON)
-Usage: llm_gemini.py [--model NAME]  -> results/llm-gemini.json
+Usage: llm_gemini.py [--model NAME] [--tag run1]  -> results/llm-gemini-<tag>.json
 """
 
 import argparse
@@ -78,9 +78,10 @@ def error_info(data: dict) -> dict:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default=None)
+    ap.add_argument("--tag", default="run1")
     a = ap.parse_args()
     key = api_key()
-    out = {"date": stamp()}
+    out = {"tag": a.tag, "date": stamp()}
 
     code, data, ms = call("GET", "models?pageSize=200", key)
     out["list_models"] = {"http": code, "ms": ms, **({} if code == 200 else error_info(data))}
@@ -124,7 +125,7 @@ def main() -> None:
     text = json.dumps(out, ensure_ascii=False, indent=1)
     assert key not in text  # the key must never reach the results
     print(text)
-    write_json("llm-gemini.json", out)
+    write_json(f"llm-gemini-{a.tag}.json", out)
 
 
 if __name__ == "__main__":
