@@ -1,0 +1,34 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# media and data (live on the server in /data)
+*.mp4
+*.mov
+*.MOV
+*.mkv
+*.wav
+*.m4a
+data/
+samples/
+memes/
+
+# models and caches
+models/
+*.onnx
+*.ckpt
+*.pt
+.cache/
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# bench scratch (results/*.csv and *.json are committed)
+bench/work/
+
+# editors / OS
+.idea/
+.vscode/
+.DS_Store

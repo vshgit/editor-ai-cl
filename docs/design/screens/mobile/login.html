@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>монтаж-AI — вход (телефон)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0E0E10}
+a{color:#F5B83D}a:hover{color:#FFD27A}
+input:focus{outline:2px solid #F5B83D;outline-offset:1px}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#0E0E10;color:#F2EFE9;font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column">
+  <div style="height:10px;flex:none;background:repeating-linear-gradient(-45deg,#F5B83D 0 14px,#0E0E10 14px 28px)"></div>
+  <div style="padding:20px 20px 0;display:flex;align-items:center;gap:8px">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F5B83D" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h18v11H3z"/><path d="M3 9 4.4 4.2 20 2.5l.6 4.6"/><path d="M8.2 3.7 10 8.6M13.6 3.1l1.8 5"/></svg>
+    <span style="font-family:Unbounded,sans-serif;font-weight:700;font-size:17px">монтаж-AI</span>
+  </div>
+
+  <div style="padding:36px 20px 0">
+    <div style="display:flex;gap:10px;align-items:center;font-family:'JetBrains Mono',monospace;font-size:12px;color:#A39F97;letter-spacing:0.08em">
+      <span style="display:flex;align-items:center;gap:5px;color:#FF6B5E"><span style="width:8px;height:8px;border-radius:50%;background:#FF6B5E"></span>REC</span>
+      <span>СЦЕНА 1 · ДУБЛЬ 1</span>
+    </div>
+    <h1 style="margin:14px 0 0;font-family:Unbounded,sans-serif;font-weight:700;font-size:27px;line-height:1.15;letter-spacing:-0.03em">Сняли на телефон.<br>Смонтируем <span style="color:#F5B83D">за вас.</span></h1>
+    <p style="margin:12px 0 0;font-size:15px;line-height:1.5;color:#C9C5BD">Загрузите сырой ролик — заберите готовый к публикации.</p>
+  </div>
+
+  <form style="margin:28px 20px 0;background:#17171A;border:1px solid #2A2A30;border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:14px">
+    <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;color:#C9C5BD">Логин
+      <input type="text" autocomplete="username" style="background:#0E0E10;border:1px solid #3A3A42;border-radius:10px;padding:13px;color:#F2EFE9;font:16px Inter,sans-serif">
+    </label>
+    <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;color:#C9C5BD">Пароль
+      <input type="password" autocomplete="current-password" style="background:#0E0E10;border:1px solid #3A3A42;border-radius:10px;padding:13px;color:#F2EFE9;font:16px Inter,sans-serif">
+    </label>
+    <a href="MobNew.dc.html" style="display:block;text-align:center;color:#141414;background:#F5B83D;text-decoration:none;padding:15px;font-size:16px;font-weight:600;border-radius:12px">Войти</a>
+  </form>
+
+  <div style="margin:20px 20px 0">
+    <div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#A39F97;letter-spacing:0.08em">ДЕМО-АККАУНТЫ</div>
+    <div style="margin-top:10px;display:flex;gap:8px">
+      <a href="MobNew.dc.html" style="flex:1;text-align:center;text-decoration:none;color:#F2EFE9;background:#1F1F23;border-radius:999px;padding:12px;font-size:14px">Блогер 1</a>
+      <a href="MobNew.dc.html" style="flex:1;text-align:center;text-decoration:none;color:#F2EFE9;background:#1F1F23;border-radius:999px;padding:12px;font-size:14px">Блогер 2</a>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

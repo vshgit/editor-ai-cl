@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>монтаж-AI — баланс</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0E0E10}
+a{color:#F5B83D}a:hover{color:#FFD27A}
+button:focus-visible{outline:2px solid #F5B83D;outline-offset:2px}
+</style>
+</helmet>
+<div style="min-height:100vh;background:#0E0E10;color:#F2EFE9;font-family:Inter,system-ui,sans-serif">
+  <header style="border-bottom:1px solid #2A2A30">
+    <div style="max-width:1240px;margin:0 auto;padding:14px 32px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
+      <a href="AppNew.dc.html" style="display:flex;align-items:center;gap:10px;text-decoration:none;color:#F2EFE9">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#F5B83D" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h18v11H3z"/><path d="M3 9 4.4 4.2 20 2.5l.6 4.6"/><path d="M8.2 3.7 10 8.6M13.6 3.1l1.8 5"/></svg>
+        <span style="font-family:Unbounded,sans-serif;font-weight:700;font-size:18px">монтаж-AI</span>
+      </a>
+      <nav style="display:flex;gap:4px;flex-wrap:wrap">
+        <a href="AppNew.dc.html" style="text-decoration:none;color:#C9C5BD;border-radius:10px;padding:11px 14px;font-size:15px">Новый ролик</a>
+        <a href="AppVideos.dc.html" style="text-decoration:none;color:#C9C5BD;border-radius:10px;padding:11px 14px;font-size:15px">Мои ролики</a>
+      </nav>
+      <div style="display:flex;gap:10px;align-items:center">
+        <a href="AppBalance.dc.html" style="display:flex;align-items:center;gap:8px;text-decoration:none;color:#141414;background:#F5B83D;border-radius:10px;padding:11px 12px;font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:500">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>{{balanceText}}
+        </a>
+        <span aria-label="Профиль: Блогер 1" style="width:40px;height:40px;border-radius:50%;background:#2A2A30;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600">Б1</span>
+      </div>
+    </div>
+  </header>
+
+  <main style="max-width:1240px;margin:0 auto;padding:40px 32px 80px">
+    <div style="font-family:'JetBrains Mono',monospace;font-size:12px;color:#A39F97;letter-spacing:0.08em">ХРОНОМЕТРАЖ</div>
+    <h1 style="margin:8px 0 0;font-family:Unbounded,sans-serif;font-weight:500;font-size:34px;letter-spacing:-0.02em">Секунды монтажа</h1>
+
+    <div style="margin-top:28px;display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
+      <div style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:20px">
+        <div style="background:#17171A;border:1px solid #2A2A30;border-radius:18px;padding:24px;display:flex;flex-wrap:wrap;gap:24px;align-items:flex-end;justify-content:space-between">
+          <div>
+            <div style="font-size:14px;color:#A39F97">Доступно</div>
+            <div style="margin-top:6px;font-family:'JetBrains Mono',monospace;font-size:52px;letter-spacing:-0.02em">{{balanceText}}</div>
+            <div style="margin-top:4px;font-size:14px;color:#A39F97">1 секунда исходника = 1 секунда монтажа</div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-size:14px;color:#A39F97">В резерве</div>
+            <div style="margin-top:6px;font-family:'JetBrains Mono',monospace;font-size:24px;color:#C9C5BD">460 с</div>
+          </div>
+        </div>
+
+        <div>
+          <h2 style="margin:0 0 12px;font-size:18px;font-weight:600">Пополнить</h2>
+          <div style="display:flex;flex-wrap:wrap;gap:12px">
+            <sc-for list="{{packs}}" as="p" hint-placeholder-count="3">
+              <button type="button" aria-pressed="{{p.pressed}}" onClick="{{p.pick}}" style="flex:1 1 180px;text-align:left;background:#17171A;border:2px solid {{p.border}};border-radius:16px;padding:20px;color:#F2EFE9;cursor:pointer;font-family:Inter,sans-serif">
+                <svg width="{{p.size}}" height="{{p.size}}" viewBox="0 0 24 24" fill="none" stroke="#F5B83D" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="6.5" r="2"/><circle cx="12" cy="17.5" r="2"/><circle cx="6.5" cy="12" r="2"/><circle cx="17.5" cy="12" r="2"/></svg>
+                <div style="margin-top:12px;font-family:'JetBrains Mono',monospace;font-size:26px">{{p.label}}</div>
+                <div style="margin-top:4px;font-size:14px;color:#A39F97">{{p.hint}}</div>
+              </button>
+            </sc-for>
+          </div>
+          <div style="margin-top:16px;display:flex;flex-wrap:wrap;gap:16px;align-items:center">
+            <button type="button" onClick="{{topUp}}" style="border:0;background:#F5B83D;color:#141414;border-radius:12px;padding:16px 24px;font:600 16px Inter,sans-serif;cursor:pointer">Зачислить {{pickedLabel}}</button>
+            <span style="font-size:14px;color:#A39F97">Оплата пока не подключена — секунды зачисляются сразу.</span>
+          </div>
+        </div>
+      </div>
+
+      <aside style="flex:1 1 340px;min-width:0;background:#17171A;border:1px solid #2A2A30;border-radius:18px;padding:22px">
+        <div style="font-family:'JetBrains Mono',monospace;font-size:12px;color:#A39F97;letter-spacing:0.08em">ИСТОРИЯ ОПЕРАЦИЙ</div>
+        <ul style="margin:12px 0 0;padding:0;list-style:none">
+          <sc-for list="{{ops}}" as="o" hint-placeholder-count="5">
+            <li style="display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #222226">
+              <span style="min-width:0"><span style="display:block;font-size:15px">{{o.kind}}</span><span style="display:block;margin-top:2px;font-size:13px;color:#A39F97">{{o.what}}</span></span>
+              <span style="font-family:'JetBrains Mono',monospace;font-size:15px;color:{{o.color}};white-space:nowrap">{{o.amount}}</span>
+            </li>
+          </sc-for>
+        </ul>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { picked: 1000, balance: 1928, added: [] };
+  }
+  renderVals() {
+    const fmt = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' с';
+    const st = this.state;
+    const defs = [
+      { v: 100, hint: 'короткий рилс', size: 28 },
+      { v: 1000, hint: 'около 17 минут исходника', size: 36 },
+      { v: 3000, hint: 'ровно 50 минут исходника', size: 44 }
+    ];
+    const packs = defs.map((d) => ({ ...d, label: fmt(d.v), pressed: st.picked === d.v ? 'true' : 'false',
+      border: st.picked === d.v ? '#F5B83D' : '#2A2A30', pick: () => this.setState({ picked: d.v }) }));
+    const base = [
+      { kind: 'Резерв', what: 'Влог: переезд, часть 2', amount: '−460 с', color: '#C9C5BD' },
+      { kind: 'Возврат', what: 'Распаковка — не получилось', amount: '+200 с', color: '#7FD39B' },
+      { kind: 'Резерв', what: 'Распаковка', amount: '−200 с', color: '#C9C5BD' },
+      { kind: 'Списание', what: 'Обзор кофемолки', amount: '−612 с', color: '#C9C5BD' },
+      { kind: 'Начисление', what: 'при регистрации', amount: '+3 000 с', color: '#7FD39B' }
+    ];
+    const ops = st.added.concat(base);
+    return {
+      packs, ops, balanceText: fmt(st.balance), pickedLabel: fmt(st.picked),
+      topUp: () => this.setState({
+        balance: st.balance + st.picked,
+        added: [{ kind: 'Пополнение', what: 'тестовое', amount: '+' + fmt(st.picked), color: '#7FD39B' }].concat(st.added)
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

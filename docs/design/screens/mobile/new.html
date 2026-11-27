@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>монтаж-AI — новый ролик (телефон)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0E0E10}
+a{color:#F5B83D}a:hover{color:#FFD27A}
+button:focus-visible{outline:2px solid #F5B83D;outline-offset:2px}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#0E0E10;color:#F2EFE9;font-family:Inter,system-ui,sans-serif;position:relative;overflow:hidden">
+  <header style="height:56px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #2A2A30">
+    <span style="display:flex;align-items:center;gap:8px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F5B83D" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h18v11H3z"/><path d="M3 9 4.4 4.2 20 2.5l.6 4.6"/><path d="M8.2 3.7 10 8.6M13.6 3.1l1.8 5"/></svg>
+      <span style="font-family:Unbounded,sans-serif;font-weight:700;font-size:15px">монтаж-AI</span>
+    </span>
+    <a href="MobBalance.dc.html" style="display:flex;align-items:center;gap:6px;text-decoration:none;color:#F2EFE9;border:1px solid #3A3A42;border-radius:999px;padding:9px 12px;font-family:'JetBrains Mono',monospace;font-size:13px">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F5B83D" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>1 928 с
+    </a>
+  </header>
+
+  <main style="padding:16px 16px 0;display:flex;flex-direction:column;gap:14px">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <h1 style="margin:0;font-family:Unbounded,sans-serif;font-weight:500;font-size:21px;letter-spacing:-0.02em">Новый ролик</h1>
+      <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:#A39F97">шаг 1 из 3</span>
+    </div>
+    <div style="display:flex;gap:4px">
+      <span style="flex:1;height:4px;border-radius:2px;background:#F5B83D"></span>
+      <span style="flex:1;height:4px;border-radius:2px;background:#2A2A30"></span>
+      <span style="flex:1;height:4px;border-radius:2px;background:#2A2A30"></span>
+    </div>
+
+    <sc-if value="{{isEmpty}}" hint-placeholder-val="{{ true }}">
+      <div>
+        <button type="button" onClick="{{pick}}" style="display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:1.5px dashed #4A4A52;background:#121214;border-radius:16px;padding:16px;color:#F2EFE9;cursor:pointer;font-family:Inter,sans-serif">
+          <span style="width:48px;height:48px;flex:none;border-radius:12px;background:#F5B83D;display:flex;align-items:center;justify-content:center">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2.2" aria-hidden="true"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>
+          </span>
+          <span>
+            <span style="display:block;font-size:16px;font-weight:600">Выбрать исходник</span>
+            <span style="display:block;margin-top:3px;font-size:13px;color:#A39F97">Из галереи или файлов</span>
+          </span>
+        </button>
+        <div style="margin-top:8px;font-size:12px;line-height:1.5;color:#A39F97;padding:0 2px">До 15 мин и 3 ГБ · MP4, MOV (H.264, HEVC) · до 4K</div>
+      </div>
+    </sc-if>
+    <sc-if value="{{isError}}" hint-placeholder-val="{{ false }}">
+      <div style="border:1.5px dashed #FF8A7E;background:#121214;border-radius:16px;padding:14px">
+        <div style="font-size:15px;font-weight:600;color:#FF8A7E">Файл 4,2 ГБ — максимум 3 ГБ</div>
+        <div style="margin-top:4px;font-size:13px;line-height:1.45;color:#C9C5BD">Снимите в 1080p или сожмите файл. Загрузка не начиналась.</div>
+        <button type="button" onClick="{{pick}}" style="margin-top:10px;border:1px solid #3A3A42;background:transparent;color:#F2EFE9;border-radius:10px;padding:10px 14px;font:500 14px Inter,sans-serif;cursor:pointer">Выбрать другой файл</button>
+        <div style="margin-top:10px;font-size:12px;color:#A39F97">До 15 мин и 3 ГБ · MP4, MOV (H.264, HEVC) · до 4K</div>
+      </div>
+    </sc-if>
+    <sc-if value="{{isTransfer}}" hint-placeholder-val="{{ false }}">
+      <div style="background:#17171A;border:1px solid #2A2A30;border-radius:16px;padding:12px 14px">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div style="width:28px;height:50px;flex:none;border-radius:5px;background:#26262B"></div>
+          <div style="flex:1;min-width:0">
+            <div style="font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Рецепт сырников.mp4</div>
+            <div style="margin-top:3px;font-family:'JetBrains Mono',monospace;font-size:12px;color:#A39F97">194 из 412 МБ · {{transferLabel}}</div>
+          </div>
+          <span style="font-family:Unbounded,sans-serif;font-weight:700;font-size:22px;color:{{barColor}}">47%</span>
+        </div>
+        <div style="margin-top:10px;height:6px;border-radius:3px;background:#26262B;overflow:hidden"><div style="height:100%;width:47%;background:{{barColor}}"></div></div>
+        <sc-if value="{{isUploading}}" hint-placeholder-val="{{ true }}">
+          <div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:10px">
+            <span style="font-size:12px;line-height:1.4;color:#A39F97">Прервётся связь — продолжим с места остановки</span>
+            <button type="button" onClick="{{reset}}" style="flex:none;border:0;background:transparent;color:#C9C5BD;padding:10px 4px;font:500 13px Inter,sans-serif;cursor:pointer;text-decoration:underline">Отменить</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{isInterrupted}}" hint-placeholder-val="{{ false }}">
+          <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:10px">
+            <span style="min-width:0"><span style="display:block;font-size:13px;font-weight:600">Соединение прервалось</span><span style="display:block;font-size:12px;color:#A39F97">Продолжим с места остановки</span></span>
+            <button type="button" onClick="{{resume}}" style="flex:none;border:0;background:#F5B83D;color:#141414;border-radius:10px;padding:10px 12px;font:600 13px Inter,sans-serif;cursor:pointer">Продолжить</button>
+          </div>
+        </sc-if>
+      </div>
+    </sc-if>
+    <sc-if value="{{isUploaded}}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;align-items:center;gap:12px;background:#17171A;border:1px solid #2A2A30;border-radius:16px;padding:12px">
+        <div style="width:36px;height:64px;flex:none;border-radius:6px;background:#26262B"></div>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Рецепт сырников.mp4</div>
+          <div style="margin-top:3px;font-family:'JetBrains Mono',monospace;font-size:12px;color:#A39F97">05:36 · <span style="color:#7FD39B">загружено</span></div>
+        </div>
+        <button type="button" onClick="{{reset}}" style="border:1px solid #3A3A42;background:transparent;color:#F2EFE9;border-radius:10px;padding:10px 12px;font:500 13px Inter,sans-serif;cursor:pointer">Заменить</button>
+      </div>
+    </sc-if>
+
+    <div>
+      <div style="font-size:14px;font-weight:600;margin-bottom:8px">Что сделать</div>
+      <div style="background:#17171A;border:1px solid #2A2A30;border-radius:16px;overflow:hidden">
+        <sc-for list="{{opts}}" as="o" hint-placeholder-count="4">
+          <button type="button" aria-pressed="{{o.pressed}}" onClick="{{o.toggle}}" style="display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:0;border-bottom:1px solid #222226;background:transparent;padding:12px 14px;color:#F2EFE9;cursor:pointer;font-family:Inter,sans-serif">
+            <span style="flex:1;min-width:0">
+              <span style="display:block;font-size:15px;font-weight:500">{{o.title}}</span>
+              <span style="display:block;margin-top:2px;font-size:12px;color:#A39F97">{{o.setting}}</span>
+            </span>
+            <span style="flex:none;width:44px;height:26px;border-radius:13px;background:{{o.track}};position:relative">
+              <span style="position:absolute;top:3px;left:{{o.knob}};width:20px;height:20px;border-radius:50%;background:#F2EFE9"></span>
+            </span>
+          </button>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;font-size:14px;padding:0 2px">
+      <span style="color:#A39F97">Стоимость · баланс после</span>
+      <span style="font-family:'JetBrains Mono',monospace">{{cost}}</span>
+    </div>
+    <sc-if value="{{isUploaded}}" hint-placeholder-val="{{ false }}">
+      <a href="MobStatus.dc.html" style="display:block;text-align:center;text-decoration:none;color:#141414;background:#F5B83D;border-radius:12px;padding:15px;font-size:16px;font-weight:600">Начать монтаж</a>
+    </sc-if>
+    <sc-if value="{{notReady}}" hint-placeholder-val="{{ true }}">
+      <button type="button" disabled style="border:0;background:#2A2A30;color:#A39F97;border-radius:12px;padding:15px;font:600 15px Inter,sans-serif">{{waitText}}</button>
+    </sc-if>
+  </main>
+
+  <nav style="position:absolute;left:0;right:0;bottom:0;height:72px;box-sizing:border-box;padding-bottom:8px;background:#121214;border-top:1px solid #2A2A30;display:flex">
+    <a href="MobNew.dc.html" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-decoration:none;color:#F5B83D;font-size:11px;font-weight:600">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Новый ролик
+    </a>
+    <a href="MobVideos.dc.html" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-decoration:none;color:#A39F97;font-size:11px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v5M16 4v5"/></svg>Мои ролики
+    </a>
+    <a href="MobBalance.dc.html" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-decoration:none;color:#A39F97;font-size:11px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>Баланс
+    </a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;uploadState&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;пусто&quot;,&quot;загрузка&quot;,&quot;обрыв&quot;,&quot;загружено&quot;,&quot;ошибка&quot;],&quot;default&quot;:&quot;ошибка&quot;},&quot;$preview&quot;:{&quot;width&quot;:390,&quot;height&quot;:844}}">
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { dupes: true, memes: true, color: true, subs: true };
+  }
+  componentDidUpdate(prevProps, prev) {
+    if (prevProps.uploadState !== this.props.uploadState) { clearTimeout(this.t); this.setState({ up: undefined }); return; }
+    if (this.state.up === 'загрузка' && prev.up !== 'загрузка') {
+      clearTimeout(this.t);
+      this.t = setTimeout(() => { if (this.state.up === 'загрузка') this.setState({ up: 'загружено' }); }, 2500);
+    }
+  }
+  componentWillUnmount() { clearTimeout(this.t); }
+  renderVals() {
+    const st = this.state;
+    const up = st.up ?? (this.props.uploadState ?? 'пусто');
+    const defs = [
+      { key: 'dupes', title: 'Дубли и паузы', setting: 'Режим: автоматически' },
+      { key: 'subs', title: 'Субтитры', setting: 'Стиль: стандартный' },
+      { key: 'color', title: 'Цветокор', setting: 'Стиль: натуральный' },
+      { key: 'memes', title: 'Видеомемы', setting: 'Подбор: автоматически' }
+    ];
+    const opts = defs.map((d) => {
+      const on = !!st[d.key];
+      return { ...d, pressed: on ? 'true' : 'false', track: on ? '#F5B83D' : '#3A3A42', knob: on ? '21px' : '3px',
+        toggle: () => this.setState({ [d.key]: !on }) };
+    });
+    const known = up === 'загрузка' || up === 'обрыв' || up === 'загружено';
+    const wait = { 'пусто': 'Сначала выберите исходник', 'ошибка': 'Сначала выберите исходник', 'загрузка': 'Дождитесь загрузки · 47%', 'обрыв': 'Загрузка на паузе · 47%' };
+    return {
+      opts,
+      isEmpty: up === 'пусто', isError: up === 'ошибка',
+      isTransfer: up === 'загрузка' || up === 'обрыв',
+      isUploading: up === 'загрузка', isInterrupted: up === 'обрыв',
+      isUploaded: up === 'загружено', notReady: up !== 'загружено',
+      waitText: wait[up] || '',
+      barColor: up === 'обрыв' ? '#8A877F' : '#F5B83D',
+      transferLabel: up === 'обрыв' ? 'на паузе' : 'загружаем',
+      cost: known ? '336 с · 1 592 с' : '—',
+      pick: () => this.setState({ up: 'загрузка' }),
+      resume: () => this.setState({ up: 'загрузка' }),
+      reset: () => this.setState({ up: 'пусто' })
+    };
+  }
+}
+</script>
+</body>
+</html>

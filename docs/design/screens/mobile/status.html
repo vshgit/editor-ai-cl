@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>монтаж-AI — монтаж идёт (телефон)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0E0E10}
+a{color:#F5B83D}a:hover{color:#FFD27A}
+@keyframes rec{50%{opacity:.25}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#0E0E10;color:#F2EFE9;font-family:Inter,system-ui,sans-serif;position:relative;overflow:hidden">
+  <header style="height:56px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #2A2A30">
+    <a href="MobVideos.dc.html" aria-label="Назад к роликам" style="width:44px;height:44px;margin-left:-10px;display:flex;align-items:center;justify-content:center;color:#F2EFE9">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </a>
+    <span style="font-size:15px;font-weight:600">Монтаж</span>
+    <a href="MobBalance.dc.html" style="display:flex;align-items:center;gap:6px;text-decoration:none;color:#F2EFE9;border:1px solid #3A3A42;border-radius:999px;padding:9px 12px;font-family:'JetBrains Mono',monospace;font-size:13px">1 928 с</a>
+  </header>
+
+  <main style="padding:16px 16px 0;display:flex;flex-direction:column;gap:14px">
+    <div>
+      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px">
+        <h1 style="margin:0;font-size:18px;font-weight:600">Влог: переезд, часть 2</h1>
+        <span style="flex:none;font-family:'JetBrains Mono',monospace;font-size:12px;color:#A39F97">шаг 2 из 3</span>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:4px">
+        <span style="flex:1;height:4px;border-radius:2px;background:#8A877F"></span>
+        <span style="flex:1;height:4px;border-radius:2px;background:#F5B83D"></span>
+        <span style="flex:1;height:4px;border-radius:2px;background:#2A2A30"></span>
+      </div>
+    </div>
+
+    <div style="border-radius:16px;overflow:hidden;background:#F2EFE9;color:#141414">
+      <div style="height:28px;background:repeating-linear-gradient(-45deg,#141414 0 16px,#F2EFE9 16px 32px)"></div>
+      <div style="display:flex;border-bottom:2px solid #141414;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.08em">
+        <div style="flex:1;padding:8px 12px;border-right:2px solid #141414">ИСХОДНИК<div style="margin-top:2px;font-size:14px;letter-spacing:0">07:40</div></div>
+        <div style="flex:1;padding:8px 12px;border-right:2px solid #141414">ЭТАП<div style="margin-top:2px;font-size:14px;letter-spacing:0">{{stageNo}} / 9</div></div>
+        <div style="flex:1;padding:8px 12px">ПРОШЛО<div style="margin-top:2px;font-size:14px;letter-spacing:0">03:12</div></div>
+      </div>
+      <div style="padding:18px 16px 18px">
+        <div style="display:flex;align-items:center;gap:6px;font-family:'JetBrains Mono',monospace;font-size:11px;color:#B3261E">
+          <span style="width:8px;height:8px;border-radius:50%;background:#D93A2E;animation:rec 1.2s infinite"></span>{{badge}}
+        </div>
+        <div style="margin-top:8px;font-family:Unbounded,sans-serif;font-weight:700;font-size:25px;line-height:1.15;letter-spacing:-0.02em">{{current}}</div>
+        <div style="margin-top:16px;display:flex;align-items:center;gap:10px">
+          <div style="flex:1;height:10px;border-radius:5px;background:#D9D4CA;overflow:hidden"><div style="height:100%;width:{{pct}};background:#141414"></div></div>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:15px">{{pct}}</span>
+        </div>
+        <div style="margin-top:8px;font-size:13px;color:#4A4740">{{formal}}</div>
+        <sc-if value="{{isDone}}" hint-placeholder-val="{{ false }}">
+          <a href="MobDone.dc.html" style="margin-top:14px;display:block;text-align:center;text-decoration:none;color:#F2EFE9;background:#141414;border-radius:12px;padding:14px;font-size:15px;font-weight:600">Смотреть результат</a>
+        </sc-if>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:6px">
+      <span style="font-size:12px;color:#C9C5BD;background:#1F1F23;border-radius:6px;padding:6px 9px">Дубли и паузы</span>
+      <span style="font-size:12px;color:#C9C5BD;background:#1F1F23;border-radius:6px;padding:6px 9px">Субтитры</span>
+      <span style="font-size:12px;color:#C9C5BD;background:#1F1F23;border-radius:6px;padding:6px 9px">Цветокор</span>
+      <span style="font-size:12px;color:#C9C5BD;background:#1F1F23;border-radius:6px;padding:6px 9px">Видеомемы</span>
+    </div>
+
+    <div style="background:#17171A;border:1px solid #2A2A30;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;font-size:13px;line-height:1.45">
+      <div><b style="font-weight:600;color:#F2EFE9">Можно закрыть приложение.</b> <span style="color:#A39F97">Монтаж идёт на сервере.</span></div>
+      <div><b style="font-weight:600;color:#F2EFE9">Сбой?</b> <span style="color:#A39F97">Продолжим с последнего этапа, дважды не спишем.</span></div>
+      <div style="display:flex;justify-content:space-between;padding-top:8px;border-top:1px solid #2A2A30"><span style="color:#A39F97">В резерве</span><span style="font-family:'JetBrains Mono',monospace;color:#F2EFE9">460 с</span></div>
+    </div>
+  </main>
+
+  <nav style="position:absolute;left:0;right:0;bottom:0;height:72px;box-sizing:border-box;padding-bottom:8px;background:#121214;border-top:1px solid #2A2A30;display:flex">
+    <a href="MobNew.dc.html" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-decoration:none;color:#A39F97;font-size:11px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Новый ролик
+    </a>
+    <a href="MobVideos.dc.html" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-decoration:none;color:#A39F97;font-size:11px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v5M16 4v5"/></svg>Мои ролики
+    </a>
+    <a href="MobBalance.dc.html" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-decoration:none;color:#A39F97;font-size:11px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>Баланс
+    </a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;stage&quot;:{&quot;editor&quot;:&quot;range&quot;,&quot;default&quot;:8,&quot;min&quot;:0,&quot;max&quot;:8,&quot;step&quot;:1},&quot;$preview&quot;:{&quot;width&quot;:390,&quot;height&quot;:844}}">
+class Component extends DCLogic {
+  renderVals() {
+    const cur = Math.max(0, Math.min(8, Math.round(this.props.stage ?? 5)));
+    const fun = ['Ждём свободную монтажку', 'Отсматриваем материал', 'Расшифровываем реплики', 'Выбираем лучший дубль', 'Подбираем мемы', 'Колорист за работой', 'Пишем субтитры', 'Финальная склейка', 'Снято!'];
+    const formal = ['В очереди: вы 3-й', 'Подготовка видео', 'Распознавание речи', 'Дубли и паузы', 'Подбор мемов', 'Цветокоррекция', 'Субтитры', 'Рендер', 'Готово'];
+    return {
+      current: fun[cur], stageNo: cur + 1,
+      formal: 'Этап ' + (cur + 1) + ' из 9 · ' + formal[cur],
+      pct: Math.round((cur / 8) * 100) + '%',
+      badge: cur === 8 ? 'СТОП, СНЯТО' : cur === 0 ? 'ОЖИДАНИЕ' : 'ИДЁТ МОНТАЖ',
+      isDone: cur === 8
+    };
+  }
+}
+</script>
+</body>
+</html>

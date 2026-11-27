@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>монтаж-AI — баланс (телефон)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0E0E10}
+a{color:#F5B83D}a:hover{color:#FFD27A}
+button:focus-visible{outline:2px solid #F5B83D;outline-offset:2px}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#0E0E10;color:#F2EFE9;font-family:Inter,system-ui,sans-serif;position:relative;overflow:hidden">
+  <header style="height:56px;padding:0 16px;display:flex;align-items:center;border-bottom:1px solid #2A2A30">
+    <span style="display:flex;align-items:center;gap:8px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F5B83D" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h18v11H3z"/><path d="M3 9 4.4 4.2 20 2.5l.6 4.6"/><path d="M8.2 3.7 10 8.6M13.6 3.1l1.8 5"/></svg>
+      <span style="font-family:Unbounded,sans-serif;font-weight:700;font-size:15px">монтаж-AI</span>
+    </span>
+  </header>
+
+  <main style="padding:16px 16px 0;display:flex;flex-direction:column;gap:12px">
+    <h1 style="margin:0;font-family:Unbounded,sans-serif;font-weight:500;font-size:21px;letter-spacing:-0.02em">Баланс</h1>
+    <div style="background:#17171A;border:1px solid #2A2A30;border-radius:16px;padding:16px;display:flex;justify-content:space-between;align-items:flex-end">
+      <div>
+        <div style="font-size:13px;color:#A39F97">Доступно</div>
+        <div style="margin-top:4px;font-family:'JetBrains Mono',monospace;font-size:34px">{{balanceText}}</div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:13px;color:#A39F97">В резерве</div>
+        <div style="margin-top:4px;font-family:'JetBrains Mono',monospace;font-size:17px;color:#C9C5BD">460 с</div>
+      </div>
+    </div>
+
+    <div style="font-size:14px;font-weight:600;margin-top:4px">Пополнить</div>
+    <div style="display:flex;gap:8px">
+      <sc-for list="{{packs}}" as="p" hint-placeholder-count="3">
+        <button type="button" aria-pressed="{{p.pressed}}" onClick="{{p.pick}}" style="flex:1;background:#17171A;border:2px solid {{p.border}};border-radius:14px;padding:12px 6px;color:#F2EFE9;cursor:pointer;font-family:Inter,sans-serif;text-align:center">
+          <span style="display:block;font-family:'JetBrains Mono',monospace;font-size:17px">{{p.label}}</span>
+          <span style="display:block;margin-top:3px;font-size:11px;color:#A39F97">{{p.hint}}</span>
+        </button>
+      </sc-for>
+    </div>
+    <button type="button" onClick="{{topUp}}" style="border:0;background:#F5B83D;color:#141414;border-radius:12px;padding:15px;font:600 16px Inter,sans-serif;cursor:pointer">Зачислить {{pickedLabel}}</button>
+    <div style="font-size:12px;color:#A39F97;text-align:center">Оплата пока не подключена — секунды зачисляются сразу</div>
+
+    <div style="background:#121214;border:1px solid #2A2A30;border-radius:16px;padding:4px 14px">
+      <sc-for list="{{ops}}" as="o" hint-placeholder-count="5">
+        <div style="display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #222226">
+          <span style="min-width:0"><span style="display:block;font-size:14px">{{o.kind}}</span><span style="display:block;font-size:12px;color:#A39F97;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{o.what}}</span></span>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:14px;color:{{o.color}};white-space:nowrap">{{o.amount}}</span>
+        </div>
+      </sc-for>
+    </div>
+  </main>
+
+  <nav style="position:absolute;left:0;right:0;bottom:0;height:72px;box-sizing:border-box;padding-bottom:8px;background:#121214;border-top:1px solid #2A2A30;display:flex">
+    <a href="MobNew.dc.html" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-decoration:none;color:#A39F97;font-size:11px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Новый ролик
+    </a>
+    <a href="MobVideos.dc.html" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-decoration:none;color:#A39F97;font-size:11px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v5M16 4v5"/></svg>Мои ролики
+    </a>
+    <a href="MobBalance.dc.html" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-decoration:none;color:#F5B83D;font-size:11px;font-weight:600">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>Баланс
+    </a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { picked: 1000, balance: 1928, added: [] };
+  }
+  renderVals() {
+    const fmt = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' с';
+    const st = this.state;
+    const defs = [{ v: 100, hint: 'короткий рилс' }, { v: 1000, hint: '≈ 17 мин' }, { v: 3000, hint: '50 мин' }];
+    const packs = defs.map((d) => ({ ...d, label: fmt(d.v), pressed: st.picked === d.v ? 'true' : 'false',
+      border: st.picked === d.v ? '#F5B83D' : '#2A2A30', pick: () => this.setState({ picked: d.v }) }));
+    const base = [
+      { kind: 'Резерв', what: 'Влог: переезд, часть 2', amount: '−460 с', color: '#C9C5BD' },
+      { kind: 'Возврат', what: 'Распаковка — не получилось', amount: '+200 с', color: '#7FD39B' },
+      { kind: 'Резерв', what: 'Распаковка', amount: '−200 с', color: '#C9C5BD' },
+      { kind: 'Списание', what: 'Обзор кофемолки', amount: '−612 с', color: '#C9C5BD' },
+      { kind: 'Начисление', what: 'при регистрации', amount: '+3 000 с', color: '#7FD39B' }
+    ];
+    const ops = st.added.concat(base).slice(0, 5);
+    return {
+      packs, ops, balanceText: fmt(st.balance), pickedLabel: fmt(st.picked),
+      topUp: () => this.setState({
+        balance: st.balance + st.picked,
+        added: [{ kind: 'Пополнение', what: 'тестовое', amount: '+' + fmt(st.picked), color: '#7FD39B' }].concat(st.added)
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>
