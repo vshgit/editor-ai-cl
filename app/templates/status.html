@@ -29,21 +29,18 @@
               <span class="mono" data-pct-text>{{ job.pct }}%</span>
             </div>
             <div class="formal" data-formal>{{ job.formal }}</div>
-            <div data-failed-extra {% if job.status != 'failed' %}hidden{% endif %}>
-              <div class="formal" data-refund>{{ job.cost|sec }} вернули на баланс.</div>
-              <a class="btn-dark" href="/new">Загрузить снова</a>
-            </div>
+            <a class="btn-dark" href="/new" data-failed-extra {% if job.status != 'failed' %}hidden{% endif %}>Новый ролик</a>
             <a class="btn-dark" href="/videos/{{ job.id }}" data-done-link hidden>Смотреть результат</a>
           </div>
         </div>
       </div>
     </section>
     <div class="m-only m-status">
-      <div class="tags">{% for t in job.enabled %}<span>{{ t }}</span>{% endfor %}</div>
+      <div class="tags">{% for o in job.options %}<span class="{{ '' if o.on else 'is-off' }}">{{ o.title }}{% if not o.on %}: выкл{% endif %}</span>{% endfor %}</div>
       <div class="m-note">
-        <div><b>Можно закрыть приложение.</b> <span class="muted">Монтаж идёт на сервере.</span></div>
+        <div><b>Можно закрыть вкладку.</b> <span class="muted">Монтаж идёт на сервере.</span></div>
         <div><b>Сбой?</b> <span class="muted">Продолжим с последнего этапа, дважды не спишем.</span></div>
-        <div class="kv"><span class="muted">В резерве</span><span class="mono" data-reserve>{{ (job.cost if job.status != 'failed' else 0)|sec }}</span></div>
+        <div class="kv"><span class="muted" data-reserve-label>{{ 'Вернули на баланс' if job.status == 'failed' else 'В резерве' }}</span><span class="mono" data-reserve>{{ job.cost|sec }}</span></div>
       </div>
     </div>
     <aside class="panel d-only" aria-label="Что делаем">
@@ -52,17 +49,17 @@
         <h2>Что делаем</h2>
         <div class="fixed-opts">
           {% for o in job.options %}
-          <div><span>{{ o.title }}</span><span class="{{ 'on' if o.on else 'off' }}">{{ 'вкл' if o.on else 'выкл' }}</span></div>
+          <div class="{{ '' if o.on else 'is-off' }}"><span>{{ o.title }}</span><span class="{{ 'on' if o.on else 'off' }}">{{ 'вкл' if o.on else 'выкл' }}</span></div>
           {% endfor %}
         </div>
         <div class="note"><b>Можно закрыть вкладку</b><p>Монтаж идёт на сервере. Готовый ролик появится в «Моих роликах».</p></div>
         <div class="note"><b>Если что-то пойдёт не так</b><p>Продолжим с последнего готового этапа. Дважды не спишем; не получится — вернём секунды.</p></div>
         <div class="panel-foot">
-          <div class="kv"><span class="muted">В резерве</span><span class="mono" data-reserve>{{ (job.cost if job.status != 'failed' else 0)|sec }}</span></div>
+          <div class="kv"><span class="muted" data-reserve-label>{{ 'Вернули на баланс' if job.status == 'failed' else 'В резерве' }}</span><span class="mono" data-reserve>{{ job.cost|sec }}</span></div>
         </div>
       </div>
     </aside>
   </div>
 </main>
 {% endblock %}
-{% block scripts %}<script src="/static/status.js?v=2"></script>{% endblock %}
+{% block scripts %}<script src="/static/status.js?v=3"></script>{% endblock %}

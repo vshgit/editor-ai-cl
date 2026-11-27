@@ -278,19 +278,11 @@ h1.h1-big { margin: 8px 0 0; font-family: var(--head); font-weight: 500; font-si
 .field { display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: var(--text-2); }
 .field input { background: var(--bg); border: 1px solid var(--line-strong); border-radius: 10px; padding: 14px; color: var(--text); font-size: 16px; min-height: 44px; }
 .field input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
-.demo-block { border-top: 1px solid var(--line); padding-top: 16px; display: flex; flex-direction: column; gap: 10px; }
-.demo-btn { text-decoration: none; color: var(--text); background: var(--surface-3); border-radius: 999px; padding: 12px 16px; font-size: 15px; border: 0; cursor: pointer; min-height: 44px; }
-.demo-btn:hover { background: var(--line); }
 .msg { border-radius: 12px; padding: 12px 14px; font-size: 14px; line-height: 1.5; }
 .msg-bad { background: rgba(255, 138, 126, .1); color: var(--danger); }
 .msg-info { background: var(--surface-3); color: var(--text-2); }
 .demo-card { background: var(--paper); color: var(--paper-ink); border-radius: 16px; overflow: hidden; }
-.demo-card .clap-stripes { height: 24px; background: repeating-linear-gradient(-45deg, var(--paper-ink) 0 14px, var(--paper) 14px 28px); }
-.demo-card .in { padding: 18px; display: flex; flex-direction: column; gap: 10px; }
 .demo-card .cap { font-family: var(--mono); font-size: 11px; letter-spacing: .08em; color: var(--paper-muted); }
-.demo-card .val { font-family: var(--mono); font-size: 20px; overflow-wrap: anywhere; }
-.demo-card .warn { font-size: 13px; color: #B3261E; }
-.demo-card .copy { align-self: flex-start; border: 1.5px solid var(--paper-ink); background: transparent; color: var(--paper-ink); border-radius: 10px; padding: 10px 14px; font-weight: 600; cursor: pointer; min-height: 44px; }
 
 /* ---- phone ---- */
 @media (max-width: 640px) {
@@ -358,7 +350,6 @@ h1.h1-big { margin: 8px 0 0; font-family: var(--head); font-weight: 500; font-si
   .phone { display: none; }
   .login-card form, .login-card .card-in { padding: 20px; gap: 14px; }
 }
-.demo-form { padding-top: 0 !important; }
 .minw0 { min-width: 0; }
 .h2 { margin: 0 0 12px; font-size: 18px; font-weight: 600; }
 .topup-row { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
@@ -437,7 +428,7 @@ h1.h1-big { margin: 8px 0 0; font-family: var(--head); font-weight: 500; font-si
   .row-main { flex: 1 1 auto; }
   .row-title { font-size: 15px; }
   .row-meta { font-size: 11px; }
-  .tags { display: none; }
+  .row .tags { display: none; }
   .row-state { display: none; }
   .row-act { flex: none; min-width: 0; padding: 10px 12px; font-size: 13px; }
   .row-sub-m { display: block !important; margin-top: 6px; font-size: 13px; color: var(--c); }
@@ -472,3 +463,49 @@ h1.h1-big { margin: 8px 0 0; font-family: var(--head); font-weight: 500; font-si
   .plan { gap: 6px; }
   .pagehead { gap: 10px; }
 }
+/* login v2 (DESIGN 27.11: demo access card) */
+.demo-block { border-top: 1px solid var(--line); padding-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+.demo-btn { width: 100%; border: 1px solid var(--line-strong); background: transparent; color: var(--text); border-radius: 12px; padding: 15px; font-weight: 600; font-size: 15px; cursor: pointer; min-height: 44px; }
+.demo-btn:hover { background: var(--surface-3); }
+.fine.center { text-align: center; }
+.login-card .card-in { gap: 14px; }
+.demo-card { border-radius: 14px; }
+.demo-card .clap-stripes { height: 14px; background: repeating-linear-gradient(-45deg, var(--paper-ink) 0 10px, var(--paper) 10px 20px); }
+.demo-card .in { padding: 6px 16px 10px; gap: 0; }
+.cred { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
+.cred + .cred { border-top: 1px solid #D9D4CA; }
+.cred .cap { display: block; }
+.cred .val { display: block; margin-top: 2px; font-family: var(--mono); font-size: 18px; overflow-wrap: anywhere; }
+.demo-card .copy { flex: none; min-width: 44px; height: 44px; border: 1px solid #BDB7AC; background: transparent; border-radius: 10px; color: var(--paper-ink); font-weight: 500; font-size: 13px; padding: 0 10px; cursor: pointer; }
+.demo-note { margin: 0; font-size: 13px; line-height: 1.5; color: var(--text-2); }
+.have-login { display: block; text-align: center; color: var(--text-2); padding: 12px; font-weight: 500; font-size: 14px; }
+.have-login:hover { color: var(--text); }
+@media (max-width: 640px) { .cred .val { font-size: 16px; } }
+.drop-note { margin-top: 6px; font-size: 14px; color: var(--muted); }
+.err-actions { margin-top: 22px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.err-actions .btn-ghost { font-size: 15px; font-weight: 600; padding: 14px 22px; border-radius: 12px; }
+.drop.error .drop-sub { max-width: 520px; line-height: 1.5; }
+.drop.error .req { margin-top: 20px; }
+@media (max-width: 640px) {
+  .drop-note { font-size: 13px; margin-top: 4px; }
+  .err-actions { margin-top: 10px; justify-content: flex-start; }
+  .err-actions .btn, .err-actions .btn-ghost { padding: 10px 14px; font-size: 14px; min-height: 40px; }
+}
+.drop-note { margin-top: 6px; font-size: 14px; color: var(--muted); }
+.err-actions { margin-top: 22px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.err-actions .btn-ghost { font-size: 15px; font-weight: 600; padding: 14px 22px; border-radius: 12px; }
+.drop.error .drop-sub { max-width: 520px; line-height: 1.5; }
+.drop.error .req { margin-top: 20px; }
+@media (max-width: 640px) {
+  .drop-note { font-size: 13px; margin-top: 4px; }
+  .err-actions { margin-top: 10px; justify-content: flex-start; }
+  .err-actions .btn, .err-actions .btn-ghost { padding: 10px 14px; font-size: 14px; min-height: 40px; }
+}
+.clap.failed .live { color: var(--paper-ink); }
+.clap.failed .clap-bar .track > div { background: #B3261E; }
+.fixed-opts > div.is-off > span:first-child { color: var(--dim); }
+.tags span.is-off { color: var(--dim); }
+.clap .btn-dark[hidden] { display: none; }
+.did > div.is-off > span:first-child { color: var(--dim); }
+.login-card .card-in form { padding: 0; }
+.cred > .minw0 { flex: 1; }

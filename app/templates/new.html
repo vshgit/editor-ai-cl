@@ -42,7 +42,11 @@
         <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#FF8A7E" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg>
         <div class="drop-title" data-error-title>Файл не подходит</div>
         <div class="drop-sub" data-error-text></div>
-        <button class="btn btn-ghost" type="button" data-pick>Выбрать другой файл</button>
+        <div class="drop-note" data-error-note></div>
+        <div class="err-actions">
+          <a class="btn btn-primary" href="/balance" data-error-topup hidden>Пополнить</a>
+          <button class="btn btn-ghost" type="button" data-pick>Выбрать другой файл</button>
+        </div>
         <div class="req">До 15 минут и 3 ГБ · MP4 или MOV (H.264, HEVC) · до 4K</div>
       </div>
 
@@ -114,4 +118,4 @@
 <template data-rejected>{{ job.reject_reason }}</template>
 {% endif %}
 {% endblock %}
-{% block scripts %}<script src="/static/vendor/tus-4.3.1.min.js"></script><script src="/static/new.js?v=1"></script>{% endblock %}
+{% block scripts %}<script src="/static/vendor/tus-4.3.1.min.js"></script><script src="/static/new.js?v=3"></script>{% endblock %}

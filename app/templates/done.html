@@ -33,16 +33,14 @@
         <h2>Что сделали</h2>
         <div class="did">
           {% for r in job.done_rows %}
-          <div><span>{{ r.title }}</span><span class="muted">{{ r.summary }}</span></div>
-          {% else %}
-          <div><span>Опции</span><span class="muted">не выбраны</span></div>
+          <div class="{{ '' if r.on else 'is-off' }}"><span>{{ r.title }}</span><span class="muted">{{ r.summary }}</span></div>
           {% endfor %}
         </div>
         <h2 class="d-only">Скачать</h2>
         {% if job.status == 'done' %}
         <a class="dl dl-main" href="/api/jobs/{{ job.id }}/download" download>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 4v12M6 10l6 6 6-6M4 20h16"/></svg>
-          <span><b>Скачать MP4</b><small>до {{ job.expires_at.strftime('%d.%m.%Y') if job.expires_at else '' }}</small></span>
+          <span><b>Скачать MP4</b><small>{% if job.subs_on %}хранится до {{ job.expires_at.strftime('%d.%m.%Y') if job.expires_at else '' }}{% else %}субтитры были выключены{% endif %}</small></span>
         </a>
         {% else %}
         <span class="muted">Файл больше не хранится.</span>

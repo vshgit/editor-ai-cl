@@ -55,21 +55,29 @@
     $("[data-after]").textContent = cost != null ? A.fmtSec(available - cost) : "—";
     $("[data-tc]").textContent = st.duration ? A.fmtTc(st.duration, true) : "--:--:--";
     var short = cost != null && cost > available;
-    $("[data-topup-link]").hidden = !short;
+    $("[data-topup-link]").hidden = !short || st.mode === "error";
     var ready = st.mode === "uploaded" && st.jobId && !short;
     start.hidden = !ready;
     wait.hidden = ready;
     var pct = Math.floor(st.pct) + "%";
-    wait.textContent = short ? "Не хватает секунд на балансе" :
+    wait.textContent = st.mode === "error" ? (st.errorWait || "Сначала загрузите исходник") :
+      short ? "Не хватает секунд" :
       st.mode === "transfer" && st.checking ? "Проверяем файл…" :
       st.mode === "transfer" ? (st.paused ? "Загрузка на паузе · " + pct : "Дождитесь загрузки · " + pct) :
       "Сначала загрузите исходник";
   }
-  function showError(title, text) {
+  /* error zone (DESIGN: title, hint, note; "Пополнить" when the balance is short) */
+  function showError(title, hint, note, opt) {
+    opt = opt || {};
     $("[data-error-title]").textContent = title;
-    $("[data-error-text]").textContent = text || "";
+    $("[data-error-text]").textContent = hint || "";
+    $("[data-error-note]").textContent = note || "";
+    $("[data-error-topup]").hidden = !opt.topup;
+    st.errorWait = opt.wait || "Сначала загрузите исходник";
     show("error");
   }
+  var NOT_STARTED = "Загрузка не начиналась.";
+  var NOT_SENT = "Файл загружен, но в монтаж не отправлен. Секунды не списаны.";
   function fileMeta(extra) {
     var parts = [];
     if (st.duration) parts.push(A.fmtTc(st.duration));
@@ -125,21 +133,22 @@
            pct: 0, sent: 0, startedAt: 0, mode: "empty", paused: false, checking: false };
     var ext = (file.name.split(".").pop() || "").toLowerCase();
     if (ext !== "mp4" && ext !== "mov") {
-      return showError("Файл ." + ext + " — нужен MP4 или MOV", "Сохраните ролик в MP4 или MOV. Загрузка не начиналась.");
+      return showError("Формат " + (ext ? ext.toUpperCase() : "файла") + " не поддерживается",
+        "Загрузите MP4 или MOV (H.264 или HEVC) — подойдёт обычная запись камеры телефона.", NOT_STARTED);
     }
     if (file.size > MAX_BYTES) {
       return showError("Файл " + A.fmtGb(file.size) + " — максимум " + Math.round(MAX_BYTES / Math.pow(1024, 3)) + " ГБ",
-        "Снимите в 1080p или сожмите файл. Загрузка не начиналась.");
+        "Снимите в 1080p или сожмите файл.", NOT_STARTED);
     }
     st.duration = await probeDuration(file);
     if (st.duration && st.duration > MAX_SEC + 0.5) {
       return showError("Ролик " + A.fmtTc(st.duration) + " — максимум " + Math.round(MAX_SEC / 60) + " минут",
-        "Обрежьте ролик или разделите на части. Загрузка не начиналась.");
+        "Обрежьте ролик или разделите его на части.", NOT_STARTED);
     }
     if (st.duration && Math.ceil(st.duration) > available) {
-      showError("Не хватает секунд на балансе",
-        "Ролик длится " + A.fmtSec(Math.ceil(st.duration)) + ", на балансе " + A.fmtSec(available) +
-        ". Пополните баланс — загрузка не начиналась.");
+      showError("Не хватает секунд монтажа",
+        "Ролик " + A.fmtTc(st.duration) + " — нужно " + A.fmtSec(Math.ceil(st.duration)) + ", на балансе " + A.fmtSec(available) + ".",
+        "Пополните баланс или выберите ролик короче.", { topup: true, wait: "Не хватает секунд" });
       return;
     }
     startUpload();
@@ -173,10 +182,13 @@
         var res = err.originalResponse;
         var s = res ? res.getStatus() : 0;
         if (s >= 400 && s < 500) {
-          var msg = "";
-          try { msg = JSON.parse(res.getBody()).message; } catch (e) { msg = ""; }
-          if (!msg && s === 413) msg = "Файл больше " + Math.round(MAX_BYTES / Math.pow(1024, 3)) + "\u00a0ГБ";
-          showError(msg || "Сервер не принял файл", "Загрузка не начиналась, секунды не списаны.");
+          var b = {};
+          try { b = JSON.parse(res.getBody()); } catch (e) { b = {}; }
+          if (!b.title && s === 413) b = { title: "Файл больше " + Math.round(MAX_BYTES / Math.pow(1024, 3)) + "\u00a0ГБ", hint: "Снимите в 1080p или сожмите файл." };
+          var bal = b.code === "balance";
+          showError(b.title || "Сервер не принял файл", b.hint || "",
+            bal ? "Пополните баланс или выберите ролик короче." : NOT_STARTED,
+            bal ? { topup: true, wait: "Не хватает секунд" } : {});
           return;
         }
         st.paused = true; renderTransfer();  // network: keep the file, offer "Продолжить сейчас"
@@ -209,7 +221,7 @@
           return;
         }
         if (r.state === "rejected") {
-          showError("Файл не подошёл", (r.message || "") + " Секунды не списаны.");
+          showError(r.title || "Не удалось прочитать видео", r.hint || "", NOT_SENT, { wait: "Выберите другой файл" });
           return;
         }
       } catch (e) {
@@ -217,7 +229,7 @@
       }
       await new Promise(function (res) { setTimeout(res, 1500); });
     }
-    showError("Не удалось проверить файл", "Попробуйте загрузить его ещё раз. Секунды не списаны.");
+    showError("Не удалось проверить файл", "Попробуйте загрузить его ещё раз.", NOT_SENT, { wait: "Выберите другой файл" });
   }
 
   function markUploaded(name, meta) {
@@ -310,7 +322,8 @@
     }).catch(function () {});
     show("uploaded");
   } else if (rejected) {
-    showError("Файл не подошёл", rejected.content.textContent.trim() + " Секунды не списаны.");
+    var rr = rejected.content.textContent.trim().split("\n");
+    showError(rr[0] || "Не удалось прочитать видео", rr.slice(1).join(" "), NOT_SENT, { wait: "Выберите другой файл" });
   } else {
     show("empty");
     showLeftover();

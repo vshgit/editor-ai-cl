@@ -31,25 +31,29 @@
         <div class="stripes-paper"></div>
         {% if demo %}
         <div class="card-in">
-          <h2>Демо-доступ готов</h2>
+          <h2>Ваш демо-доступ</h2>
           <div class="demo-card">
             <div class="clap-stripes"></div>
             <div class="in">
-              <div class="cap">ЛОГИН</div>
-              <div class="val" data-demo-login>{{ demo.login }}</div>
-              <div class="cap">ПАРОЛЬ</div>
-              <div class="val" data-demo-password>{{ demo.password }}</div>
-              <div class="warn">Пароль показываем один раз — сохраните его.</div>
-              <button class="copy" type="button" data-copy-demo>Скопировать</button>
-              <span class="sr" role="status" data-copy-status></span>
+              <div class="cred">
+                <span class="minw0"><span class="cap">ЛОГИН</span><span class="val" data-demo-login>{{ demo.login }}</span></span>
+                <button class="copy" type="button" data-copy="login" aria-label="Скопировать логин">Копировать</button>
+              </div>
+              <div class="cred">
+                <span class="minw0"><span class="cap">ПАРОЛЬ</span><span class="val" data-demo-password>{{ demo.password }}</span></span>
+                <button class="copy" type="button" data-copy="password" aria-label="Скопировать пароль">Копировать</button>
+              </div>
             </div>
           </div>
-          <form method="post" action="/login" class="sr-form">
+          <span class="sr" role="status" data-copy-status></span>
+          <p class="demo-note">Сохраните логин и пароль — они понадобятся, чтобы войти снова. На балансе 3&nbsp;000 секунд монтажа.</p>
+          <form method="post" action="/login">
             <input type="hidden" name="login" value="{{ demo.login }}">
             <input type="hidden" name="password" value="{{ demo.password }}">
             <input type="hidden" name="next" value="/new">
-            <button class="btn btn-primary btn-block" type="submit">Войти</button>
+            <button class="btn btn-primary btn-block" type="submit">Войти с этими данными</button>
           </form>
+          <a class="have-login" href="/login">У меня уже есть логин</a>
         </div>
         {% else %}
         <form method="post" action="/login">
@@ -64,13 +68,10 @@
           </label>
           <input type="hidden" name="next" value="{{ next }}">
           <button class="btn btn-primary btn-block" type="submit">Войти</button>
-        </form>
-        <form method="post" action="/demo" class="card-in demo-form">
           <div class="demo-block">
-            <div class="label">Нет аккаунта?</div>
             {% if demo_error %}<div class="msg msg-bad" role="alert">{{ demo_error }}</div>{% endif %}
-            <button class="demo-btn" type="submit">Получить демо-доступ</button>
-            <span class="fine">Создадим логин и пароль, почта не нужна. На счёте — 3000 секунд монтажа.</span>
+            <button class="demo-btn" type="submit" formaction="/demo" formnovalidate>Получить демо-доступ</button>
+            <span class="fine center">Выдадим логин и пароль, на балансе — 3&nbsp;000 секунд монтажа</span>
           </div>
         </form>
         {% endif %}

@@ -24,28 +24,17 @@
       <div class="row-main">
         <div class="row-title">{{ r.title }}</div>
         <div class="row-meta">загружен {{ r.created_at|day }}{% if r.width %} · {{ r.width }}×{{ r.height }}{% endif %}{% if r.status == 'done' and r.duration %} · было {{ r.duration|tc }}{% endif %}</div>
-        <div class="row-sub-m st-{{ r.status }}">
-          {%- if r.status == 'done' %}Снято!{% elif r.status == 'failed' %}Не получилось · {{ r.cost|sec }} вернули
-          {%- elif r.status == 'uploaded' %}Монтаж не начат{% elif r.status == 'expired' %}Срок хранения истёк
-          {%- elif r.status == 'queued' %}{{ r.live }}{% if r.position %} · вы {{ r.position }}-й{% endif %}
-          {%- else %}{{ r.live }} · {{ r.pct }}%{% endif -%}
-        </div>
+        <div class="row-sub-m st-{{ r.status }}">{{ r.list_status.name }}{% if r.status == 'failed' %} · {{ r.cost|sec }} вернули{% elif r.list_status.sub %} · {{ r.list_status.sub }}{% endif %}</div>
         {% if r.enabled %}<div class="tags">{% for t in r.enabled %}<span>{{ t }}</span>{% endfor %}</div>{% endif %}
       </div>
       <div class="row-state st-{{ r.status }}">
-        <div class="st-name">
-          {%- if r.status == 'done' %}Снято!
-          {%- elif r.status == 'failed' %}Не получилось смонтировать
-          {%- elif r.status == 'uploaded' %}Загружен, монтаж не начат
-          {%- elif r.status == 'expired' %}Срок хранения истёк
-          {%- else %}{{ r.live }}{% endif -%}
-        </div>
-        <div class="mini"><div data-w="{{ r.pct if r.status not in ('uploaded',) else 0 }}"></div></div>
+        <div class="st-name">{{ r.list_status.name }}</div>
+        <div class="mini"><div data-w="{{ 100 if r.status == 'failed' else (r.pct if r.status != 'uploaded' else 0) }}"></div></div>
         <div class="sub">
-          {%- if r.status == 'done' %}готов, хранится до {{ r.expires_at.strftime('%d.%m') if r.expires_at else '' }}
+          {%- if r.status == 'done' %}списано {{ r.cost|sec }}{% if r.expires_at %} · хранится до {{ r.expires_at.strftime('%d.%m') }}{% endif %}
           {%- elif r.status == 'failed' %}{{ r.cost|sec }} вернули на баланс
-          {%- elif r.status == 'queued' %}{% if r.position %}вы {{ r.position }}-й в очереди{% else %}в очереди{% endif %} · резерв {{ r.cost|sec }}
-          {%- elif r.status == 'processing' %}этап {{ r.stage_index }} из {{ r.stage_total }} · резерв {{ r.cost|sec }}
+          {%- elif r.status == 'queued' %}{{ r.list_status.sub }} · резерв {{ r.cost|sec }}
+          {%- elif r.status == 'processing' %}{{ r.list_status.sub }} · резерв {{ r.cost|sec }}
           {%- elif r.status == 'uploaded' %}секунды не списаны
           {%- else %}файл удалён{% endif -%}
         </div>

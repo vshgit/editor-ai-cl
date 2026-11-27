@@ -79,25 +79,23 @@
         if (!pop.hidden && !pop.contains(e.target)) { pop.hidden = true; btn.setAttribute("aria-expanded", "false"); }
       });
     }
-    /* demo access: copy login and password */
-    var copy = document.querySelector("[data-copy-demo]");
-    if (copy) {
-      copy.addEventListener("click", async function () {
-        var text = "Логин: " + document.querySelector("[data-demo-login]").textContent.trim() +
-          "\nПароль: " + document.querySelector("[data-demo-password]").textContent.trim();
+    /* demo access: copy the login or the password */
+    document.querySelectorAll("[data-copy]").forEach(function (btn) {
+      btn.addEventListener("click", async function () {
+        var el = document.querySelector(btn.dataset.copy === "login" ? "[data-demo-login]" : "[data-demo-password]");
         var status = document.querySelector("[data-copy-status]");
         try {
-          await navigator.clipboard.writeText(text);
-          copy.textContent = "Скопировано ✓";
+          await navigator.clipboard.writeText(el.textContent.trim());
+          btn.textContent = "✓";
+          if (status) status.textContent = btn.dataset.copy === "login" ? "Логин скопирован" : "Пароль скопирован";
         } catch (e) {
           var range = document.createRange();
-          range.selectNodeContents(document.querySelector("[data-demo-password]"));
+          range.selectNodeContents(el);
           var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
-          copy.textContent = "Выделено — нажмите «Копировать»";
+          if (status) status.textContent = "Выделено — скопируйте вручную";
         }
-        if (status) status.textContent = copy.textContent;
       });
-    }
+    });
   });
 
   window.App = { api: api, fmtSec: fmtSec, fmtTc: fmtTc, fmtMb: fmtMb, fmtGb: fmtGb,

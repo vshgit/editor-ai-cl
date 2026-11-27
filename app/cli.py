@@ -1,6 +1,6 @@
 """Server commands (run inside the app container):
 
-  python -m app.cli create-user LOGIN --roles blogger,memolog [--password ...]
+  python -m app.cli create-user LOGIN [--password ...]
   python -m app.cli set-password LOGIN [--password ...]
   python -m app.cli reset-balance LOGIN [--seconds 3000]
   python -m app.cli migrate
@@ -34,9 +34,8 @@ def ask_password(given: str | None) -> str:
 def main() -> None:
     ap = argparse.ArgumentParser(prog="python -m app.cli")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    c = sub.add_parser("create-user", help="create an account (owner, memolog, blogger)")
+    c = sub.add_parser("create-user", help="create an account (e.g. the owner); role: blogger")
     c.add_argument("login")
-    c.add_argument("--roles", default="blogger", help="comma separated: blogger,memolog")
     c.add_argument("--password")
     p = sub.add_parser("set-password")
     p.add_argument("login")
@@ -51,7 +50,7 @@ def main() -> None:
     if a.cmd == "migrate":
         print("ok")
     elif a.cmd == "create-user":
-        roles = [x.strip() for x in a.roles.split(",") if x.strip()]
+        roles = ["blogger"]
         login = a.login.strip().lower()
         try:
             uid = accounts.create_user(login, ask_password(a.password), roles)
@@ -59,7 +58,7 @@ def main() -> None:
             sys.exit(f"Логин {login} уже занят.")
         except ValueError as e:
             sys.exit(str(e))
-        print(f"created {login} (id {uid}, roles {','.join(roles)})")
+        print(f"created {login} (id {uid})")
     elif a.cmd == "set-password":
         if not accounts.set_password(a.login.strip().lower(), ask_password(a.password)):
             sys.exit("Нет такого пользователя.")

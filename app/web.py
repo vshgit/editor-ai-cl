@@ -189,17 +189,22 @@ def job_view(job: dict) -> dict:
     for o in pipeline.OPTIONS:
         if job["options"].get(o):
             r = results.get(pipeline.OPTION_STAGE[o], {})
-            done_rows.append({"title": pipeline.OPTION_TITLES[o],
+            done_rows.append({"title": pipeline.OPTION_TITLES[o], "on": True,
                               "summary": r.get("summary", "без изменений")})
+        else:  # DESIGN: an option that was off is listed as «выкл»
+            done_rows.append({"title": pipeline.OPTION_TITLES[o], "on": False, "summary": "выкл"})
+    cost = ledger.cost_of(job["duration_s"]) if job["duration_s"] is not None else None
     if status == "failed":
-        live, formal = "Не получилось", job["error"] or "Ошибка обработки."
+        stopped = pipeline.BY_NAME.get(job["stage"] or "prepare", pipeline.BY_NAME["prepare"]).title
+        live = "Не получилось смонтировать"
+        formal = f"Остановились на этапе «{stopped}» · {fmt_seconds(cost)} вернули на баланс"
     else:
         live, formal = sv["live"], f"Этап {sv['index']} из {sv['total']} · {sv['formal']}"
-    cost = ledger.cost_of(job["duration_s"]) if job["duration_s"] is not None else None
     return {
         "id": str(job["id"]), "title": job["title"], "filename": job["filename"],
         "status": status, "stage": job["stage"], "position": position,
-        "live": live, "formal": formal, "pct": 100 if status in ("done", "failed") else sv["pct"],
+        "live": live, "formal": formal, "pct": 100 if status == "done" else sv["pct"],
+        "list_status": list_status(status, sv, position),
         "step": {"uploaded": 1, "rejected": 1, "queued": 2, "processing": 2, "failed": 2,
                  "done": 3, "expired": 3}[status],
         "stage_index": sv["index"], "stage_total": sv["total"],
@@ -210,11 +215,22 @@ def job_view(job: dict) -> dict:
         "reject_reason": job["reject_reason"], "error": job["error"],
         "result_duration": float(job["result_duration"]) if job["result_duration"] else None,
         "done_rows": done_rows, "created_at": job["created_at"],
+        "subs_on": bool((job["options"] or {}).get("subs")),
         "started_at": job["started_at"], "finished_at": job["finished_at"],
         "expires_at": job["expires_at"],
         "elapsed": ((job["finished_at"] or datetime.now(timezone.utc)) - job["started_at"])
         .total_seconds() if job["started_at"] else None,
     }
+
+
+def list_status(status: str, sv: dict, position) -> dict:
+    """«Мои ролики»: the formal name (DESIGN, screen 5)."""
+    if status == "processing":
+        return {"name": sv["formal"], "sub": f"этап {sv['index']} из {sv['total']}"}
+    if status == "queued":
+        return {"name": "В очереди", "sub": f"вы {position}-й в очереди" if position else "в очереди"}
+    return {"name": {"done": "Готово", "failed": "Ошибка монтажа", "uploaded": "Загружен, монтаж не начат",
+                     "expired": "Срок хранения истёк", "rejected": "Файл не подошёл"}[status], "sub": ""}
 
 
 def api_job(v: dict) -> dict:
@@ -314,7 +330,8 @@ def api_upload(request: Request, upload_id: str):
     if job is None:
         return {"state": "processing"}
     if job["status"] == "rejected":
-        return {"state": "rejected", "job_id": str(job["id"]), "message": job["reject_reason"]}
+        title, _, hint = (job["reject_reason"] or "").partition("\n")
+        return {"state": "rejected", "job_id": str(job["id"]), "title": title, "hint": hint}
     if job["duration_s"] is None:
         return {"state": "processing", "job_id": str(job["id"])}
     return {"state": "ready", "job_id": str(job["id"]), "duration": float(job["duration_s"]),
@@ -422,9 +439,10 @@ def tus_auth(request: Request):
     return Response(status_code=200, headers={"X-User-Id": str(user.id)})
 
 
-def _reject(status: int, message: str) -> dict:
+def _reject(status: int, title: str, hint: str = "", code: str = "") -> dict:
+    body = {"title": title, "hint": hint, "message": f"{title}. {hint}".strip(), "code": code}
     return {"RejectUpload": True, "HTTPResponse": {
-        "StatusCode": status, "Body": json.dumps({"message": message}, ensure_ascii=False),
+        "StatusCode": status, "Body": json.dumps(body, ensure_ascii=False),
         "Header": {"Content-Type": "application/json; charset=utf-8"}}}
 
 
@@ -440,29 +458,38 @@ def pre_create(event: dict) -> dict:
     up = event.get("Upload", {})
     uid = _hdr(event.get("HTTPRequest", {}).get("Header", {}), "X-User-Id")
     if not uid.isdigit():
-        return _reject(401, "Сессия закончилась — войдите снова.")
+        return _reject(401, "Сессия закончилась", "Войдите снова.", "auth")
     user_id = int(uid)
     meta = up.get("MetaData") or {}
     filename = (meta.get("filename") or "").strip()[:255] or "video.mp4"
     size = int(up.get("Size") or 0)
     if up.get("SizeIsDeferred") or size <= 0:
-        return _reject(400, "Не удалось определить размер файла.")
+        return _reject(400, "Не удалось определить размер файла", "Выберите файл ещё раз.")
     if not filename.lower().endswith(ALLOWED_EXT):
-        return _reject(415, "Подходят только MP4 и MOV.")
+        ext = filename.rsplit(".", 1)[-1].upper() if "." in filename else "файла"
+        return _reject(415, f"Формат {ext} не поддерживается",
+                       "Загрузите MP4 или MOV (H.264 или HEVC) — подойдёт обычная запись камеры телефона.")
     if size > s.upload_max_bytes:
         gb = str(round(size / 1024 ** 3, 1)).replace(".", ",")
-        return _reject(413, f"Файл {gb} ГБ — максимум {s.upload_max_bytes // 1024 ** 3} ГБ. "
-                            "Снимите в 1080p или сожмите файл.")
+        return _reject(413, f"Файл {gb} ГБ — максимум {s.upload_max_bytes // 1024 ** 3} ГБ",
+                       "Снимите в 1080p или сожмите файл.")
     try:
         duration = float(meta.get("duration") or 0) or None
     except ValueError:
         duration = None
     if duration and duration > s.upload_max_seconds + 0.5:
-        return _reject(413, f"Ролик длиннее {s.upload_max_seconds // 60} минут.")
+        m, sec = divmod(int(round(duration)), 60)
+        return _reject(413, f"Ролик {m}:{sec:02d} — максимум {s.upload_max_seconds // 60} минут",
+                       "Обрежьте ролик или разделите его на части.")
     if duration:
         with tx() as c:
-            if ledger.available(c, user_id) < ledger.cost_of(duration):
-                return _reject(402, "На балансе меньше секунд, чем длится ролик. Пополните баланс.")
+            have = ledger.available(c, user_id)
+            need = ledger.cost_of(duration)
+            if have < need:
+                m, sec = divmod(int(round(duration)), 60)
+                return _reject(402, "Не хватает секунд монтажа",
+                               f"Ролик {m}:{sec:02d} — нужно {fmt_seconds(need)}, на балансе {fmt_seconds(have)}.",
+                               "balance")
     upload_id = secrets.token_hex(16)
     jobs.register_upload(upload_id, user_id, filename, size, duration)
     return {"ChangeFileInfo": {"ID": upload_id, "MetaData": {

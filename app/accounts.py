@@ -16,14 +16,14 @@ from .settings import get_settings
 
 _ph = PasswordHasher()
 
-ROLES = ("blogger", "memolog")
+ROLES = ("blogger",)  # v1: one role; the owner account is a blogger too (DECISIONS.md)
 DIRECTORS = ("tarantino", "fincher", "kubrick", "nolan", "balabanov", "tarkovsky", "lynch",
              "scorsese", "kurosawa", "hitchcock", "bergman", "fellini", "spielberg", "villeneuve",
              "gaidai", "ryazanov", "danelia", "wong", "almodovar", "anderson")
-# Short, unambiguous words for readable passwords (no l/1, o/0 confusion in the digits part).
-_WORDS = ("frame", "lens", "take", "scene", "focus", "dolly", "crane", "track", "zoom", "cut",
-          "reel", "film", "light", "shot", "boom", "slate", "grip", "gaffer", "cue", "fade",
-          "pan", "tilt", "still", "story", "actor", "stage", "props", "set", "clap", "roll")
+# Readable passwords like the mockup: kadr-4815-mz (film word, 4 digits, 2 letters).
+_WORDS = ("kadr", "dubl", "plan", "svet", "zvuk", "kino", "rakurs", "montazh", "scena", "titr",
+          "fokus", "kran", "pult", "grim", "rekvizit", "hlopushka", "kamera", "obektiv", "zum", "fon")
+_LETTERS = "abcdefghjkmnpqrstuvwxyz"  # no i, l, o
 
 
 class LoginThrottled(Exception):
@@ -51,8 +51,8 @@ def hash_password(password: str) -> str:
 
 
 def readable_password() -> str:
-    w = [secrets.choice(_WORDS) for _ in range(2)]
-    return f"{w[0]}-{w[1]}-{secrets.randbelow(9000) + 1000}"
+    tail = "".join(secrets.choice(_LETTERS) for _ in range(2))
+    return f"{secrets.choice(_WORDS)}-{secrets.randbelow(9000) + 1000}-{tail}"
 
 
 def create_user(login: str, password: str, roles: list[str], *, is_demo: bool = False,

@@ -23,8 +23,7 @@
     $("[data-failed-extra]").hidden = j.status !== "failed";
     $("[data-done-link]").hidden = j.status !== "done";
     if (j.status === "failed") {
-      $("[data-refund]").textContent = A.fmtSec(j.cost) + " вернули на баланс.";
-      root.querySelectorAll("[data-reserve]").forEach(function (el) { el.textContent = A.fmtSec(0); });
+      root.querySelectorAll("[data-reserve-label]").forEach(function (el) { el.textContent = "Вернули на баланс"; });
     }
     if (j.balance) A.setBalance(j.balance.available);
     if (j.elapsed != null) elapsed = j.elapsed;

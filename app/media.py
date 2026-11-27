@@ -13,6 +13,8 @@ from .settings import get_settings
 SHORT_SIDE = 1080
 FPS = 30
 ALLOWED_VCODECS = {"h264", "hevc"}
+CODEC_NAMES = {"prores": "ProRes", "mpeg4": "MPEG-4 Part 2", "vp9": "VP9", "av1": "AV1",
+               "mjpeg": "MJPEG", "dnxhd": "DNxHD", "mpeg2video": "MPEG-2"}
 TONEMAP = ("zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,"
            "tonemap=tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv")
 # no source metadata (shooting date, phone model, geotags, editor data) in anything we write
@@ -21,14 +23,19 @@ NO_METADATA = ["-map_metadata", "-1", "-map_metadata:s:v", "-1", "-map_metadata:
 
 
 class MediaError(Exception):
-    """Source is not a video we accept; message is user-facing (Russian)."""
+    """Source is not a video we accept. title + hint are user-facing (Russian, DESIGN.md)."""
+
+    def __init__(self, title: str, hint: str = ""):
+        super().__init__(f"{title}\n{hint}" if hint else title)
+        self.title, self.hint = title, hint
 
 
 def ffprobe(path: Path) -> dict:
     p = subprocess.run(["ffprobe", "-v", "error", "-show_format", "-show_streams", "-of", "json",
                         str(path)], capture_output=True, text=True, timeout=120)
     if p.returncode != 0:
-        raise MediaError("Не удалось прочитать файл: похоже, это не видео или файл повреждён.")
+        raise MediaError("Не удалось прочитать видео",
+                         "Похоже, это не видео или файл повреждён — нужен MP4 или MOV (H.264 или HEVC).")
     return json.loads(p.stdout)
 
 
@@ -45,7 +52,7 @@ def describe(path: Path, with_vfr: bool = True) -> dict:
     v = next((s for s in info.get("streams", []) if s.get("codec_type") == "video"
               and not s.get("disposition", {}).get("attached_pic")), None)
     if v is None:
-        raise MediaError("В файле нет видеодорожки.")
+        raise MediaError("Не удалось прочитать видео", "В файле нет видеодорожки.")
     a = next((s for s in info["streams"] if s.get("codec_type") == "audio"), None)
     rotation = 0
     for sd in v.get("side_data_list", []):
@@ -80,16 +87,19 @@ def check_source(path: Path) -> dict:
     s = get_settings()
     d = describe(path, with_vfr=False)
     if not any(x in d["format"].split(",") for x in ("mov", "mp4")):
-        raise MediaError("Подходят только MP4 и MOV.")
+        name = d["format"].split(",")[0].upper() or "файла"
+        raise MediaError(f"Формат {name} не поддерживается",
+                         "Загрузите MP4 или MOV (H.264 или HEVC) — подойдёт обычная запись камеры телефона.")
     if d["vcodec"] not in ALLOWED_VCODECS:
-        raise MediaError(f"Видео в кодеке {d['vcodec'].upper() or 'неизвестном'} — "
-                         "подходят H.264 и HEVC. Перекодируйте ролик или снимите заново.")
+        codec = CODEC_NAMES.get(d["vcodec"], d["vcodec"].upper() or "видео")
+        raise MediaError("Не удалось прочитать видео",
+                         f"Кодек {codec} не поддерживается — нужен H.264 или HEVC.")
     if d["duration"] <= 0:
-        raise MediaError("Не удалось определить длительность ролика.")
+        raise MediaError("Не удалось прочитать видео", "Не удалось определить длительность ролика.")
     if d["duration"] > s.upload_max_seconds + 0.5:
         m, sec = divmod(int(round(d["duration"])), 60)
-        raise MediaError(f"Ролик {m}:{sec:02d} — максимум {s.upload_max_seconds // 60} минут. "
-                         "Обрежьте его или разделите на части.")
+        raise MediaError(f"Ролик {m}:{sec:02d} — максимум {s.upload_max_seconds // 60} минут",
+                         "Обрежьте ролик или разделите его на части.")
     return d
 
 

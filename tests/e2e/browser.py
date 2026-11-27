@@ -48,10 +48,10 @@ def main() -> None:
         expect(page.get_by_role("heading", name="Вход в монтажку")).to_be_visible()
         shot("01-login")
         page.get_by_role("button", name="Получить демо-доступ").click()
-        expect(page.get_by_text("Пароль показываем один раз")).to_be_visible()
+        expect(page.get_by_role("heading", name="Ваш демо-доступ")).to_be_visible()
         summary["login"] = page.locator("[data-demo-login]").inner_text()
         shot("02-demo")
-        page.get_by_role("button", name="Войти").click()
+        page.get_by_role("button", name="Войти с этими данными").click()
         expect(page.get_by_role("heading", name="Новый ролик")).to_be_visible()
         shot("03-new-empty")
 
