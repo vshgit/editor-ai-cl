@@ -37,4 +37,6 @@ python3 render.py bench --tag "$TAG"
 
 # 5. LLM network
 python3 llm_net.py
+[[ -n "${GEMINI_CHECK:-}" ]] && python3 llm_gemini.py   # needs GEMINI_API_KEY in .env; 2-3 paid requests
+python3 capacity.py --tag "$TAG"
 echo "done: results in $(pwd)/results"

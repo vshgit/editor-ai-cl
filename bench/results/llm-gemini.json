@@ -1,0 +1,54 @@
+{
+ "date": "2026-11-27 18:01",
+ "list_models": {
+  "http": 200,
+  "ms": 887
+ },
+ "flash_models_available": [
+  "gemini-2.5-flash",
+  "gemini-3.5-flash",
+  "gemini-3.6-flash",
+  "gemini-3.7-flash",
+  "gemini-3.8-flash",
+  "gemini-flash-latest",
+  "gemini-omni-1.1-flash",
+  "gemini-omni-1.2-flash"
+ ],
+ "model": "gemini-3.8-flash",
+ "requests": [
+  {
+   "http": 200,
+   "ms": 4977,
+   "json_valid": true,
+   "answer": {
+    "has_false_start": true,
+    "reason": "Первый дубль содержит фальстарт и оговорку, второй дубль чистый, а третий дубль — последний полный вариант мысли без запинок.",
+    "keep_take": 3
+   },
+   "tokens": {
+    "prompt": 88,
+    "output": 51,
+    "thoughts": 244,
+    "total": 383
+   },
+   "model_version": "gemini-3.8-flash"
+  },
+  {
+   "http": 200,
+   "ms": 69579,
+   "json_valid": true,
+   "answer": {
+    "has_false_start": true,
+    "reason": "Говорящий трижды начинает фразу и прерывается на полуслове ('безумец стэнли ку', 'безумец сте', 'безу'), после чего переходит к чистовому варианту.",
+    "keep_take": 4
+   },
+   "tokens": {
+    "prompt": 37,
+    "output": 63,
+    "thoughts": 303,
+    "total": 403
+   },
+   "model_version": "gemini-3.8-flash"
+  }
+ ]
+}
