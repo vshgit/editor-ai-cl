@@ -6,6 +6,7 @@ import json
 import logging
 import secrets
 import threading
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import quote, urlparse
@@ -26,7 +27,13 @@ COOKIE = "sid"
 ALLOWED_EXT = (".mp4", ".mov")
 NBSP = " "
 
-app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+@asynccontextmanager
+async def lifespan(_app):
+    migrate()
+    yield
+
+
+app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 templates = Jinja2Templates(directory=HERE / "templates")
 
@@ -101,11 +108,6 @@ async def same_origin_writes(request: Request, call_next):
             return JSONResponse({"error": "forbidden", "message": "Запрос отклонён."},
                                 status_code=403)
     return await call_next(request)
-
-
-@app.on_event("startup")
-def on_startup() -> None:
-    migrate()
 
 
 @app.get("/healthz")
