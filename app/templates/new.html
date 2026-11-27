@@ -126,7 +126,6 @@
 {% if job and job.status == 'rejected' %}
 <template data-rejected>{{ job.reject_reason }}</template>
 {% endif %}
-{% endblock %}
 <dialog class="confirm" data-confirm aria-labelledby="confirm-title">
   <form method="dialog">
     <h2 id="confirm-title">Заменить файл?</h2>
@@ -137,4 +136,5 @@
     </div>
   </form>
 </dialog>
-{% block scripts %}<script src="/static/vendor/tus-4.3.1.min.js"></script><script src="/static/new.js?v=5"></script>{% endblock %}
+{% endblock %}
+{% block scripts %}<script src="/static/vendor/tus-4.3.1.min.js"></script><script src="/static/new.js?v=6"></script>{% endblock %}

@@ -298,7 +298,7 @@
         var k = localStorage.key(i);
         if (k && k.indexOf("tus::") === 0) {
           var v = JSON.parse(localStorage.getItem(k));
-          if (v && v.uploadUrl && v.metadata && v.metadata.filename) return v;
+          if (v && v.uploadUrl && v.metadata && v.metadata.filename) { v._key = k; return v; }
         }
       }
     } catch (e) { /* ignore */ }
@@ -309,7 +309,10 @@
     if (!v) return;
     try {
       var r = await fetch(v.uploadUrl, { method: "HEAD", headers: { "Tus-Resumable": "1.0.0" }, credentials: "same-origin" });
-      if (!r.ok) return;
+      if (!r.ok) {  // finished, replaced or expired: forget it
+        try { localStorage.removeItem(v._key); } catch (e) { /* ignore */ }
+        return;
+      }
       var off = Number(r.headers.get("Upload-Offset") || 0);
       var hint = $("[data-resume-hint]");
       $("[data-resume-name]").textContent = v.metadata.filename;

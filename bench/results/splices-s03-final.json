@@ -1,0 +1,218 @@
+{
+ "pieces": 18,
+ "inserts": 0,
+ "speech_db": 76.6,
+ "joints": [
+  {
+   "at": 4.185,
+   "kind": "склейка",
+   "src_from": 4.565,
+   "src_to": 10.955,
+   "joint_db": 12.6,
+   "below_speech_db": 64.0,
+   "loud": false,
+   "clip": "01-0004.18s.wav"
+  },
+  {
+   "at": 8.335,
+   "kind": "склейка",
+   "src_from": 15.105,
+   "src_to": 38.275,
+   "joint_db": 29.0,
+   "below_speech_db": 47.6,
+   "loud": false,
+   "clip": "02-0008.34s.wav"
+  },
+  {
+   "at": 13.985,
+   "kind": "склейка",
+   "src_from": 43.925,
+   "src_to": 44.825,
+   "joint_db": 10.5,
+   "below_speech_db": 66.1,
+   "loud": false,
+   "clip": "03-0013.98s.wav"
+  },
+  {
+   "at": 15.495,
+   "kind": "склейка",
+   "src_from": 46.335,
+   "src_to": 61.725,
+   "joint_db": 7.5,
+   "below_speech_db": 69.1,
+   "loud": false,
+   "clip": "04-0015.49s.wav"
+  },
+  {
+   "at": 20.525,
+   "kind": "склейка",
+   "src_from": 66.755,
+   "src_to": 100.245,
+   "joint_db": 19.1,
+   "below_speech_db": 57.5,
+   "loud": false,
+   "clip": "05-0020.52s.wav"
+  },
+  {
+   "at": 25.855,
+   "kind": "склейка",
+   "src_from": 105.575,
+   "src_to": 121.445,
+   "joint_db": 57.4,
+   "below_speech_db": 19.2,
+   "loud": false,
+   "clip": "06-0025.86s.wav"
+  },
+  {
+   "at": 29.025,
+   "kind": "склейка",
+   "src_from": 124.615,
+   "src_to": 129.435,
+   "joint_db": 17.3,
+   "below_speech_db": 59.3,
+   "loud": false,
+   "clip": "07-0029.02s.wav"
+  },
+  {
+   "at": 31.935,
+   "kind": "склейка",
+   "src_from": 132.345,
+   "src_to": 147.945,
+   "joint_db": 12.2,
+   "below_speech_db": 64.4,
+   "loud": false,
+   "clip": "08-0031.93s.wav"
+  },
+  {
+   "at": 35.635,
+   "kind": "склейка",
+   "src_from": 151.645,
+   "src_to": 152.455,
+   "joint_db": 22.7,
+   "below_speech_db": 53.9,
+   "loud": false,
+   "clip": "09-0035.63s.wav"
+  },
+  {
+   "at": 39.285,
+   "kind": "склейка",
+   "src_from": 156.105,
+   "src_to": 175.035,
+   "joint_db": 35.1,
+   "below_speech_db": 41.5,
+   "loud": false,
+   "clip": "10-0039.28s.wav"
+  },
+  {
+   "at": 45.335,
+   "kind": "склейка",
+   "src_from": 181.085,
+   "src_to": 186.235,
+   "joint_db": 37.6,
+   "below_speech_db": 39.0,
+   "loud": false,
+   "clip": "11-0045.34s.wav"
+  },
+  {
+   "at": 47.385,
+   "kind": "склейка",
+   "src_from": 188.285,
+   "src_to": 220.495,
+   "joint_db": 38.0,
+   "below_speech_db": 38.6,
+   "loud": false,
+   "clip": "12-0047.38s.wav"
+  },
+  {
+   "at": 55.055,
+   "kind": "склейка",
+   "src_from": 228.165,
+   "src_to": 233.915,
+   "joint_db": 17.8,
+   "below_speech_db": 58.8,
+   "loud": false,
+   "clip": "13-0055.05s.wav"
+  },
+  {
+   "at": 57.485,
+   "kind": "склейка",
+   "src_from": 236.345,
+   "src_to": 237.345,
+   "joint_db": 55.4,
+   "below_speech_db": 21.2,
+   "loud": false,
+   "clip": "14-0057.48s.wav"
+  },
+  {
+   "at": 62.565,
+   "kind": "склейка",
+   "src_from": 242.425,
+   "src_to": 243.425,
+   "joint_db": 22.7,
+   "below_speech_db": 53.9,
+   "loud": false,
+   "clip": "15-0062.56s.wav"
+  },
+  {
+   "at": 68.145,
+   "kind": "склейка",
+   "src_from": 249.005,
+   "src_to": 284.635,
+   "joint_db": 27.0,
+   "below_speech_db": 49.6,
+   "loud": false,
+   "clip": "16-0068.14s.wav"
+  },
+  {
+   "at": 71.075,
+   "kind": "склейка",
+   "src_from": 287.565,
+   "src_to": 288.515,
+   "joint_db": 34.8,
+   "below_speech_db": 41.8,
+   "loud": false,
+   "clip": "17-0071.08s.wav"
+  }
+ ],
+ "loud_joints": 0,
+ "outputs": {
+  "result-subs.mp4": {
+   "av_diff_ms": -22.3,
+   "duration": 74.833,
+   "size": "1080x1920",
+   "fps": "30/1",
+   "tags": [
+    "compatible_brands",
+    "encoder",
+    "handler_name",
+    "language",
+    "major_brand",
+    "minor_version",
+    "vendor_id"
+   ]
+  },
+  "result.mp4": {
+   "av_diff_ms": -22.3,
+   "duration": 74.833,
+   "size": "1080x1920",
+   "fps": "30/1",
+   "tags": [
+    "compatible_brands",
+    "encoder",
+    "handler_name",
+    "language",
+    "major_brand",
+    "minor_version",
+    "vendor_id"
+   ]
+  }
+ },
+ "srt": {
+  "events": 71,
+  "parses": true,
+  "first": [
+   "00:00:00,100 --> 00:00:01,640",
+   "Безумец Стэнли Кубрик"
+  ]
+ }
+}
