@@ -113,5 +113,5 @@ def test_subtitle_fix_keeps_times_and_cards_have_no_final_period():
     assert [x[1:] for x in w2] == [x[1:] for x in w]
     assert applied == [{"was": "Золотой Апельсин.", "now": "Заводной апельсин."}]
     texts = [e["text"] for e in subs.events(w2, [[0, 10]], [])]
-    assert texts[:2] == ["и Заводной апельсин", "Топ-5 фактов"]
+    assert texts[:2] == ["И Заводной апельсин", "Топ-5 фактов"]   # first word of the video
     assert not any(t.endswith(".") and not t.endswith("...") for t in texts)

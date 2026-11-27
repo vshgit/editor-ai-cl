@@ -39,7 +39,8 @@ COMMANDS = [
     (re.compile(r"\bбер[её]м (третий|3)\b"), "take:3"),
     (re.compile(r"\bбер[её]м (последний)\b"), "take:last"),
 ]
-FILLERS = {"э", "ээ", "эээ", "эм", "мм", "ммм", "а-а", "аа", "угу", "ага", "хм", "эмм"}
+FILLERS = {"э", "ээ", "эээ", "э-э", "э-э-э", "эм", "мм", "ммм", "м-м", "а-а", "аа", "угу", "ага", "хм",
+           "кхм", "эмм"}
 
 
 def norm(t: str) -> str:
@@ -207,6 +208,17 @@ def pieces_from(phrases: list[dict], duration: float, words: list,
         seg = energy[max(0, k - 2):k + 3]
         return bool(seg) and sum(seg) / len(seg) > quiet_db
 
+    def dip(lo, hi):  # the quietest 30 ms in [lo, hi] if it is real silence, else None
+        if not energy or hi - lo < 0.03:
+            return None
+        best = None
+        for k in range(max(0, int(lo / FRAME)), int(hi / FRAME) - 2):
+            seg = energy[k:k + 3]
+            m = sum(seg) / len(seg) if seg else 999
+            if m < quiet_db and (best is None or m < best[0]):
+                best = (m, k)
+        return round((best[1] + 1.5) * FRAME, 3) if best else None
+
     def filler_before(t):  # a filler word ("э-э") that ends right before t
         w = next((w for w in reversed(all_words) if w[2] <= t + 0.05 and w[2] > t - 0.4), None)
         return w if w and norm(w[0]).replace("-", "") in {f.replace("-", "") for f in FILLERS} else None
@@ -238,13 +250,26 @@ def pieces_from(phrases: list[dict], duration: float, words: list,
         lo_b = max(p["start"] - 0.4, prev_end(p["start"]) + 0.02)
         cut_b = _quietest(energy, min(lo_b, p["start"] - 0.03), p["start"] - 0.03, p["start"] - HEAD)
         f = filler_before(p["start"])
-        if loud(cut_b) and f:  # "э-э" glides into the word: keep the filler, cut before it
-            lo2 = max(f[1] - 0.4, prev_end(f[1]) + 0.02)
-            cut_b = _quietest(energy, min(lo2, f[1] - 0.03), f[1] - 0.03, f[1] - HEAD)
+        if loud(cut_b) and f:  # "э-э" glides into the word
+            # ASR word starts come early: a real silence dip up to 0.12 s after the start is
+            # the true border (TASK-04, s03 "э-э второе"); the word then starts at the dip
+            t = dip(f[2] - 0.05, p["start"] + 0.12)
+            if t is not None and t > f[1] + 0.05:
+                cut_b = t
+                if t > p["start"]:
+                    p["words"] = [[p["words"][0][0], t, max(t + 0.02, p["words"][0][2])]] + p["words"][1:]
+                    p["start"] = t
+            else:              # no dip: keep the filler, cut before it
+                lo2 = max(f[1] - 0.4, prev_end(f[1]) + 0.02)
+                cut_b = _quietest(energy, min(lo2, f[1] - 0.03), f[1] - 0.03, f[1] - HEAD)
         f = filler_after(prev["end"])
-        if loud(cut_a) and f:   # the phrase ends gliding into "э-э": keep it, cut after it
-            hi2 = min(f[2] + 0.4, next_start(f[2]) - 0.02)
-            cut_a = _quietest(energy, f[2] + 0.03, max(f[2] + 0.03, hi2), f[2] + TAIL)
+        if loud(cut_a) and f:   # the phrase ends gliding into "э-э"
+            t = dip(prev["end"], f[1] + 0.12)
+            if t is not None and t < f[2] - 0.05:
+                cut_a = t
+            else:              # no dip: keep it, cut after it
+                hi2 = min(f[2] + 0.4, next_start(f[2]) - 0.02)
+                cut_a = _quietest(energy, f[2] + 0.03, max(f[2] + 0.03, hi2), f[2] + TAIL)
         if cut_b - cut_a < 0.05:
             prev = p
             continue

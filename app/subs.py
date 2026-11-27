@@ -19,8 +19,16 @@ def clean_words(words: list) -> list:
     for text, a, b in words:
         if norm(text).strip("-") in FILLERS or not norm(text):
             continue
+        if out and re.fullmatch(r"\d{3}\W*", text) and re.search(r"\d$", out[-1][0]) \
+                and a - out[-1][2] < 0.3:      # "$10 000": one number, one card
+            out[-1] = [out[-1][0] + " " + text, out[-1][1], b]
+            continue
         out.append([text, a, b])
     return out
+
+
+def _piece_end(t: float, pieces: list) -> float | None:
+    return next((b for a, b in pieces if a - 1e-6 <= t <= b + 1e-6), None)
 
 
 def apply_fixes(words: list, fixes: list | None) -> tuple[list, list]:
@@ -52,12 +60,21 @@ def apply_fixes(words: list, fixes: list | None) -> tuple[list, list]:
 
 def events(words: list, pieces: list, inserts: list) -> list[dict]:
     """Map words to the result timeline; drop words that were cut; group 2-4 words."""
-    mapped = []
+    mapped, prev = [], None
     for text, a, b in clean_words(words):
         ma, mb = map_time(a, pieces, inserts), map_time(b, pieces, inserts)
+        if ma is not None and mb is None:
+            # the clean model's word end runs a little past the cut ("Rain." 227.56-228.2):
+            # the word is still in the video, end it at the cut
+            pe = _piece_end(a, pieces)
+            if pe is not None and b - pe < 0.35:
+                mb = map_time(pe, pieces, inserts)
         if ma is None or mb is None or mb - ma > 3 or mb < ma:
             continue  # the word (or part of it) was cut
+        if (prev is None or re.search(r"[.!?…]$", prev)) and text[:1].islower():
+            text = text[:1].upper() + text[1:]   # a cut removed the capitalized word before it
         mapped.append([text, ma, mb])
+        prev = text
     evs, cur = [], []
 
     def flush():
