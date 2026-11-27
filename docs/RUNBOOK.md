@@ -44,7 +44,7 @@ docker compose run --rm --entrypoint certbot certbot certonly --webroot -w /var/
 docker compose restart nginx  # подхватить сертификат сразу (иначе — в течение 6 ч)
 curl -sI "https://$H/login" | head -1   # HTTP/2 200, без -k
 ```
-Продление — автоматически: контейнер `certbot` вызывает `certbot renew` дважды в сутки, nginx перечитывает сертификат каждые 6 ч. Проверить: `docker compose run --rm --entrypoint certbot certbot renew --dry-run --webroot -w /var/www/certbot`. Сертификаты лежат в `/data/letsencrypt`.
+Продление — автоматически: контейнер `certbot` вызывает `certbot renew` дважды в сутки, nginx перечитывает сертификат каждые 6 ч. Проверить: `docker compose run --rm --entrypoint certbot certbot renew --dry-run --no-random-sleep-on-renew --webroot -w /var/www/certbot` (без флага certbot сам ждёт случайные ~5 мин). Сертификаты лежат в `/data/letsencrypt`.
 
 ### Аккаунты
 Роль в v1 одна — блогер. Демо-аккаунты создаёт кнопка на экране входа. Аккаунт владельца — командой (пароль спрашивается дважды и не показывается):
