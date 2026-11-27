@@ -30,7 +30,8 @@ def judge(prompt: str, schema: dict, *, purpose: str) -> tuple[dict, dict]:
         raise LLMError("no API key")
     body = {"contents": [{"role": "user", "parts": [{"text": prompt}]}],
             "generationConfig": {"responseMimeType": "application/json", "responseSchema": schema,
-                                 "temperature": 0, "maxOutputTokens": s.llm_max_output_tokens,
+                                 "temperature": 0, "seed": s.llm_seed,
+                                 "maxOutputTokens": s.llm_max_output_tokens,
                                  "thinkingConfig": {"thinkingLevel": s.llm_thinking}}}
     url = f"{s.llm_api_base.rstrip('/')}/models/{s.llm_model}:generateContent"
     last = ""
