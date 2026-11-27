@@ -175,6 +175,7 @@
         if (s >= 400 && s < 500) {
           var msg = "";
           try { msg = JSON.parse(res.getBody()).message; } catch (e) { msg = ""; }
+          if (!msg && s === 413) msg = "Файл больше " + Math.round(MAX_BYTES / Math.pow(1024, 3)) + "\u00a0ГБ";
           showError(msg || "Сервер не принял файл", "Загрузка не начиналась, секунды не списаны.");
           return;
         }

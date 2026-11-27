@@ -14,9 +14,10 @@
         <div class="clap{% if job.status == 'failed' %} failed{% endif %}" data-clap>
           <div class="clap-stripes"></div>
           <div class="clap-cells">
-            <div>СЦЕНА<b class="ui">{{ job.title }}</b></div>
+            <div class="d-only">СЦЕНА<b class="ui">{{ job.title }}</b></div>
             <div>ИСХОДНИК<b>{{ job.duration|tc }}</b></div>
             <div>ЭТАП<b data-stage-no>{{ job.stage_index }} / {{ job.stage_total }}</b></div>
+            <div class="m-only">ПРОШЛО<b data-elapsed>{{ job.elapsed|tc if job.elapsed is not none else '00:00' }}</b></div>
           </div>
           <div class="clap-body">
             <div class="rec{% if job.status in ('failed', 'done') %} stopped{% endif %}" data-badge>
@@ -37,7 +38,15 @@
         </div>
       </div>
     </section>
-    <aside class="panel" aria-label="Что делаем">
+    <div class="m-only m-status">
+      <div class="tags">{% for t in job.enabled %}<span>{{ t }}</span>{% endfor %}</div>
+      <div class="m-note">
+        <div><b>Можно закрыть приложение.</b> <span class="muted">Монтаж идёт на сервере.</span></div>
+        <div><b>Сбой?</b> <span class="muted">Продолжим с последнего этапа, дважды не спишем.</span></div>
+        <div class="kv"><span class="muted">В резерве</span><span class="mono" data-reserve>{{ (job.cost if job.status != 'failed' else 0)|sec }}</span></div>
+      </div>
+    </div>
+    <aside class="panel d-only" aria-label="Что делаем">
       <div class="stripes"></div>
       <div class="panel-in">
         <h2>Что делаем</h2>
@@ -56,4 +65,4 @@
   </div>
 </main>
 {% endblock %}
-{% block scripts %}<script src="/static/status.js?v=1"></script>{% endblock %}
+{% block scripts %}<script src="/static/status.js?v=2"></script>{% endblock %}

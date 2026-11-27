@@ -24,6 +24,12 @@
       <div class="row-main">
         <div class="row-title">{{ r.title }}</div>
         <div class="row-meta">загружен {{ r.created_at|day }}{% if r.width %} · {{ r.width }}×{{ r.height }}{% endif %}{% if r.status == 'done' and r.duration %} · было {{ r.duration|tc }}{% endif %}</div>
+        <div class="row-sub-m st-{{ r.status }}">
+          {%- if r.status == 'done' %}Снято!{% elif r.status == 'failed' %}Не получилось · {{ r.cost|sec }} вернули
+          {%- elif r.status == 'uploaded' %}Монтаж не начат{% elif r.status == 'expired' %}Срок хранения истёк
+          {%- elif r.status == 'queued' %}{{ r.live }}{% if r.position %} · вы {{ r.position }}-й{% endif %}
+          {%- else %}{{ r.live }} · {{ r.pct }}%{% endif -%}
+        </div>
         {% if r.enabled %}<div class="tags">{% for t in r.enabled %}<span>{{ t }}</span>{% endfor %}</div>{% endif %}
       </div>
       <div class="row-state st-{{ r.status }}">

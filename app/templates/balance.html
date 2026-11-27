@@ -3,7 +3,7 @@
 {% block body %}
 <main class="main main-wide" id="balance-page">
   <div class="label">ХРОНОМЕТРАЖ</div>
-  <h1 class="h1-big">Секунды монтажа</h1>
+  <h1 class="h1-big"><span class="d-only">Секунды монтажа</span><span class="m-only">Баланс</span></h1>
   <div class="bal">
     <div class="bal-left">
       <div class="bal-card">
@@ -40,7 +40,7 @@
       {% if history %}
       <ul>
         {% for o in history %}
-        <li><span class="minw0"><span class="k">{{ o.kind }}</span><span class="w">{{ o.what }} · {{ o.at.strftime('%d.%m %H:%M') }}</span></span>
+        <li><span class="minw0"><span class="k">{{ o.kind }}</span><span class="w">{{ o.what }} · <time data-local datetime="{{ o.at.isoformat() }}">{{ o.at.strftime('%d.%m %H:%M') }}</time></span></span>
           <span class="a{{ ' plus' if o.positive }}">{{ o.sign }}{{ o.seconds|sec }}</span></li>
         {% endfor %}
       </ul>

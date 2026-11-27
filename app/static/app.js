@@ -55,8 +55,18 @@
     });
   }
 
+  /* dates are stored in UTC; show them in the viewer's time zone */
+  function localTimes(root) {
+    (root || document).querySelectorAll("time[data-local]").forEach(function (el) {
+      var d = new Date(el.getAttribute("datetime"));
+      if (isNaN(d)) return;
+      el.textContent = d.toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(",", "");
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     applyWidths();
+    localTimes();
     /* profile menu */
     var btn = document.querySelector("[data-menu]"), pop = document.querySelector("[data-menu-pop]");
     if (btn && pop) {

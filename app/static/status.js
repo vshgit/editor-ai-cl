@@ -24,7 +24,7 @@
     $("[data-done-link]").hidden = j.status !== "done";
     if (j.status === "failed") {
       $("[data-refund]").textContent = A.fmtSec(j.cost) + " вернули на баланс.";
-      $("[data-reserve]").textContent = A.fmtSec(0);
+      root.querySelectorAll("[data-reserve]").forEach(function (el) { el.textContent = A.fmtSec(0); });
     }
     if (j.balance) A.setBalance(j.balance.available);
     if (j.elapsed != null) elapsed = j.elapsed;
@@ -43,7 +43,9 @@
   tick = setInterval(function () {
     if (elapsed == null) return;
     elapsed += 1;
-    $("[data-elapsed]").textContent = A.fmtTc(elapsed, true);
+    root.querySelectorAll("[data-elapsed]").forEach(function (el) {
+      el.textContent = A.fmtTc(elapsed, !el.closest(".m-only"));
+    });
   }, 1000);
   setTimeout(poll, 1000);
 })();
