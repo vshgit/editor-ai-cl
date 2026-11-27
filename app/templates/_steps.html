@@ -1,0 +1,14 @@
+{% macro steps(step, title) -%}
+<ol class="steps" aria-label="Шаги">
+  {% for n, name in [(1, 'Исходник'), (2, 'Монтаж'), (3, 'Готово')] %}
+  {% if not loop.first %}<li class="dash" aria-hidden="true">—</li>{% endif %}
+  {% if n < step %}<li class="st passed">✓ {{ name }}</li>
+  {% elif n == step %}<li class="st current" aria-current="step">{{ n }} · {{ name }}</li>
+  {% else %}<li class="st">{{ n }} · {{ name }}</li>{% endif %}
+  {% endfor %}
+</ol>
+<div class="msteps" aria-hidden="true">
+  <span class="cap">шаг {{ step }} из 3</span>
+  <div class="bars">{% for n in [1, 2, 3] %}<span class="{{ 'on' if n <= step }}"></span>{% endfor %}</div>
+</div>
+{%- endmacro %}

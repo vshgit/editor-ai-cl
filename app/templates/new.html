@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% from "_steps.html" import steps %}
+{% block title %}Новый ролик — монтаж-AI{% endblock %}
+{% block body %}
+{% set REQ1 = "До 15 минут и 3 ГБ · MP4 или MOV (H.264, HEVC)" %}
+{% set REQ2 = "До 4K, вертикальное или горизонтальное" %}
+<main class="main" id="new-page"
+      data-max-bytes="{{ limits.bytes }}" data-max-seconds="{{ limits.seconds }}"
+      data-available="{{ balance.available }}"
+      {% if job %}data-job-id="{{ job.id }}" data-job-status="{{ job.status }}" data-job-cost="{{ job.cost or '' }}"{% endif %}>
+  <div class="pagehead">
+    <h1 class="h1">Новый ролик</h1>
+    {{ steps(1, '') }}
+  </div>
+
+  <div class="desk">
+    <section class="monitor" aria-label="Исходник">
+      <div class="monitor-head"><span>ИСХОДНИК</span><span class="mono" data-tc>--:--:--</span></div>
+
+      <!-- empty: drop zone (desktop) / pick button (phone) -->
+      <div class="drop" data-state="empty" data-dropzone>
+        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#F5B83D" stroke-width="1.4" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M3 15h18M7 5v4M12 5v4M17 5v4M7 15v4M12 15v4M17 15v4"/></svg>
+        <div class="drop-title">Перетащите сюда исходник</div>
+        <div class="drop-sub">Сырой ролик с телефона</div>
+        <button class="btn btn-primary" type="button" data-pick>Выбрать файл</button>
+        <div class="req">{{ REQ1 }}<br>{{ REQ2 }}</div>
+      </div>
+      <div class="mpick" data-state="empty">
+        <button type="button" data-pick>
+          <span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2.2" aria-hidden="true"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg></span>
+          <span><b>Выбрать исходник</b><small>Из галереи или файлов</small></span>
+        </button>
+        <div class="req">До 15 мин и 3 ГБ · MP4, MOV (H.264, HEVC) · до 4K</div>
+      </div>
+      <div class="resume-hint" data-resume-hint hidden>
+        Есть незавершённая загрузка «<span data-resume-name></span>» — <span data-resume-done></span> уже на сервере.
+        Выберите этот же файл ещё раз — продолжим с места остановки.
+      </div>
+
+      <!-- error (before upload or after the server check) -->
+      <div class="drop error" data-state="error" hidden role="alert">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#FF8A7E" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg>
+        <div class="drop-title" data-error-title>Файл не подходит</div>
+        <div class="drop-sub" data-error-text></div>
+        <button class="btn btn-ghost" type="button" data-pick>Выбрать другой файл</button>
+        <div class="req">До 15 минут и 3 ГБ · MP4 или MOV (H.264, HEVC) · до 4K</div>
+      </div>
+
+      <!-- uploading / interrupted / server check -->
+      <div class="transfer" data-state="transfer" hidden>
+        <div class="transfer-in" data-transfer>
+          <div class="file-row">
+            <div class="file-thumb"></div>
+            <div class="minw0">
+              <div class="file-name" data-file-name></div>
+              <div class="file-meta" data-file-meta></div>
+            </div>
+          </div>
+          <div class="pct-row">
+            <span class="pct-big" data-pct>0%</span>
+            <span class="muted" data-transfer-label>загружаем…</span>
+          </div>
+          <div class="bar"><div data-bar></div></div>
+          <div class="bar-meta"><span data-bytes></span><span data-eta></span></div>
+          <div class="upload-note" data-uploading>
+            <span>Если связь прервётся — продолжим с места остановки. Опции можно выбрать уже сейчас.</span>
+            <button class="btn-ghost" type="button" data-cancel>Отменить</button>
+          </div>
+          <div class="broken" data-broken hidden role="status">
+            <span><b>Соединение прервалось</b><span data-broken-text>Продолжим с места остановки. Пробуем снова автоматически.</span></span>
+            <button class="btn btn-primary" type="button" data-resume>Продолжить сейчас</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- uploaded and checked -->
+      <div data-state="uploaded" hidden class="uploaded-wrap">
+        <div class="preview"><div class="ph-phone" aria-hidden="true"></div></div>
+        <div class="uploaded-bar">
+          <div class="minw0">
+            <div class="file-name" data-up-name>{{ job.filename if job else '' }}</div>
+            <div class="file-meta"><span data-up-meta></span> · <span class="ok">загружено</span></div>
+          </div>
+          <button class="btn-ghost" type="button" data-replace>Заменить файл</button>
+        </div>
+      </div>
+      <input type="file" accept="video/mp4,video/quicktime,.mp4,.mov" hidden data-file>
+    </section>
+
+    <aside class="panel" aria-label="Опции">
+      <div class="stripes"></div>
+      <div class="panel-in">
+        <h2>Что сделать</h2>
+        {% for o in options %}
+        <button class="opt" type="button" aria-pressed="{{ 'true' if o.on else 'false' }}" data-opt="{{ o.key }}">
+          <span class="opt-txt"><span class="opt-title">{{ o.title }}</span><span class="opt-set">{{ o.setting }}</span></span>
+          <span class="sw" aria-hidden="true"></span>
+        </button>
+        {% endfor %}
+        <div class="panel-foot">
+          <div class="kv"><span class="muted">Стоимость</span><span class="mono" data-cost>—</span></div>
+          <div class="kv"><span class="muted">Баланс после</span><span class="mono" data-after>—</span></div>
+          <button class="btn btn-primary btn-block" type="button" data-start hidden>Начать монтаж</button>
+          <button class="btn btn-block" type="button" disabled data-wait>Сначала загрузите исходник</button>
+          <a href="/balance" data-topup-link hidden>Пополнить баланс</a>
+          <div class="msg msg-bad" role="alert" data-start-error hidden></div>
+          <p class="fine">Секунды резервируем при старте, списываем, когда ролик готов. Не получилось — вернём.</p>
+        </div>
+      </div>
+    </aside>
+  </div>
+</main>
+{% if job and job.status == 'rejected' %}
+<template data-rejected>{{ job.reject_reason }}</template>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="/static/vendor/tus-4.3.1.min.js"></script><script src="/static/new.js?v=1"></script>{% endblock %}

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Баланс — монтаж-AI{% endblock %}
+{% block body %}
+<main class="main main-wide" id="balance-page">
+  <div class="label">ХРОНОМЕТРАЖ</div>
+  <h1 class="h1-big">Секунды монтажа</h1>
+  <div class="bal">
+    <div class="bal-left">
+      <div class="bal-card">
+        <div>
+          <div class="muted">Доступно</div>
+          <div class="bal-big" data-balance>{{ balance.available|sec }}</div>
+          <div class="muted">1 секунда исходника = 1 секунда монтажа</div>
+        </div>
+        <div>
+          <div class="muted">В резерве</div>
+          <div class="mono accent-none">{{ balance.reserved|sec }}</div>
+        </div>
+      </div>
+      <div>
+        <h2 class="h2">Пополнить</h2>
+        <div class="packs" role="group" aria-label="Пакеты">
+          {% for p in packs %}
+          <button class="pack" type="button" aria-pressed="{{ 'true' if p.v == 1000 else 'false' }}" data-pack="{{ p.v }}">
+            <svg width="{{ 28 + loop.index0 * 8 }}" height="{{ 28 + loop.index0 * 8 }}" viewBox="0 0 24 24" fill="none" stroke="#F5B83D" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="6.5" r="2"/><circle cx="12" cy="17.5" r="2"/><circle cx="6.5" cy="12" r="2"/><circle cx="17.5" cy="12" r="2"/></svg>
+            <div class="mono">{{ p.v|sec }}</div>
+            <div class="muted">{{ p.hint }}</div>
+          </button>
+          {% endfor %}
+        </div>
+        <div class="topup-row">
+          <button class="btn btn-primary" type="button" data-topup>Зачислить <span data-picked>{{ 1000|sec }}</span></button>
+          <span class="muted">Оплата пока не подключена — секунды зачисляются сразу.</span>
+        </div>
+        <div class="msg msg-bad" role="alert" data-topup-error hidden></div>
+      </div>
+    </div>
+    <aside class="hist" aria-label="История операций">
+      <div class="label">ИСТОРИЯ ОПЕРАЦИЙ</div>
+      {% if history %}
+      <ul>
+        {% for o in history %}
+        <li><span class="minw0"><span class="k">{{ o.kind }}</span><span class="w">{{ o.what }} · {{ o.at.strftime('%d.%m %H:%M') }}</span></span>
+          <span class="a{{ ' plus' if o.positive }}">{{ o.sign }}{{ o.seconds|sec }}</span></li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="muted">Операций пока нет.</p>
+      {% endif %}
+    </aside>
+  </div>
+</main>
+{% endblock %}
+{% block scripts %}<script src="/static/balance.js?v=1"></script>{% endblock %}

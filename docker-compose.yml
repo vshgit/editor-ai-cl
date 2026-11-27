@@ -1,0 +1,97 @@
+# монтаж-AI: postgres, app (FastAPI), worker, tusd v2, nginx (HTTPS), certbot.
+# Data lives on the host in ${DATA_DIR:-/data}: postgres/, uploads/, jobs/, letsencrypt/.
+# Settings come from .env (see .env.example); `docker compose up -d` starts everything.
+
+x-app: &app
+  build: .
+  image: montage-app:latest
+  env_file: .env
+  environment:
+    DATA_DIR: /data
+  volumes:
+    - ${DATA_DIR:-/data}/uploads:/data/uploads
+    - ${DATA_DIR:-/data}/jobs:/data/jobs
+  depends_on:
+    db:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+  db:
+    image: postgres:16.16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-montage}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-montage}
+    volumes:
+      - ${DATA_DIR:-/data}/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-montage} -d ${POSTGRES_DB:-montage}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  app:
+    <<: *app
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  worker:
+    <<: *app
+    command: ["python3", "-m", "app.worker"]
+    stop_grace_period: 20s
+
+  tusd:
+    image: tusproject/tusd:v2.10.4
+    user: "1000:1000"
+    command:
+      - -host=0.0.0.0
+      - -port=8080
+      - -base-path=/files/
+      - -behind-proxy
+      - -upload-dir=/data/uploads
+      - -max-size=${UPLOAD_MAX_BYTES:-3221225472}
+      - -disable-download
+      - -disable-cors
+      - -hooks-http=http://app:8000/internal/tusd-hooks
+      - -hooks-enabled-events=pre-create,post-finish,post-terminate
+      - -hooks-http-retry=5
+      - -hooks-http-backoff=2s
+    volumes:
+      - ${DATA_DIR:-/data}/uploads:/data/uploads
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+
+  nginx:
+    build: deploy/nginx
+    image: montage-nginx:latest
+    environment:
+      PUBLIC_HOST: ${PUBLIC_HOST:?set PUBLIC_HOST in .env}
+      NGINX_ENVSUBST_FILTER: PUBLIC_HOST
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ${DATA_DIR:-/data}/jobs:/data/jobs:ro
+      - ${DATA_DIR:-/data}/letsencrypt:/etc/letsencrypt:ro
+      - ${DATA_DIR:-/data}/certbot-www:/var/www/certbot:ro
+    depends_on:
+      - app
+      - tusd
+    restart: unless-stopped
+
+  # renews the certificate twice a day; nginx re-reads it every 6 h.
+  # First issue: see docs/RUNBOOK.md («Сертификат»).
+  certbot:
+    image: certbot/certbot:v5.10.0
+    entrypoint: ["/bin/sh", "-c", "trap exit TERM; while :; do certbot renew --webroot -w /var/www/certbot --quiet; sleep 12h & wait $${!}; done"]
+    volumes:
+      - ${DATA_DIR:-/data}/letsencrypt:/etc/letsencrypt
+      - ${DATA_DIR:-/data}/certbot-www:/var/www/certbot
+    restart: unless-stopped

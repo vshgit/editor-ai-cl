@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from "_steps.html" import steps %}
+{% block title %}{{ job.title }} — готово — монтаж-AI{% endblock %}
+{% block body %}
+<main class="main" id="done-page">
+  <div class="pagehead">
+    <div class="done-title"><h1 class="h1">Снято!</h1><span>{{ job.title }}</span></div>
+    {{ steps(3, job.title) }}
+  </div>
+  <div class="desk">
+    <section class="monitor" aria-label="Результат">
+      <div class="monitor-head"><span>РЕЗУЛЬТАТ</span><span class="mono">{{ job.result_duration|tc(true) }}</span></div>
+      <div class="player">
+        {% if job.status == 'done' %}
+        <video controls playsinline preload="metadata" src="/api/jobs/{{ job.id }}/media"></video>
+        {% else %}
+        <div class="msg msg-info">Срок хранения результата закончился — файл удалён.</div>
+        {% endif %}
+      </div>
+      <div class="plan" aria-label="Монтажный план">
+        <div class="kv label"><span>МОНТАЖНЫЙ ПЛАН</span><span>просмотр</span></div>
+        <div class="plan-row"><span>ИСХОДНИК</span><div class="plan-track"><div class="keep"></div></div></div>
+        <div class="plan-row"><span class="accent">МОНТАЖ</span><div class="plan-track"><div class="out">весь исходник, без вырезок</div></div></div>
+      </div>
+    </section>
+    <aside class="panel" aria-label="Итог">
+      <div class="stripes"></div>
+      <div class="panel-in">
+        <div class="was">
+          <div><div class="muted">Было</div><div class="mono">{{ job.duration|tc }}</div></div>
+          <div><div class="muted">Стало</div><div class="mono accent">{{ job.result_duration|tc }}</div></div>
+        </div>
+        <h2>Что сделали</h2>
+        <div class="did">
+          {% for r in job.done_rows %}
+          <div><span>{{ r.title }}</span><span class="muted">{{ r.summary }}</span></div>
+          {% else %}
+          <div><span>Опции</span><span class="muted">не выбраны</span></div>
+          {% endfor %}
+        </div>
+        <h2>Скачать</h2>
+        {% if job.status == 'done' %}
+        <a class="dl dl-main" href="/api/jobs/{{ job.id }}/download" download>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 4v12M6 10l6 6 6-6M4 20h16"/></svg>
+          <span><b>Скачать MP4</b><small>до {{ job.expires_at.strftime('%d.%m.%Y') if job.expires_at else '' }}</small></span>
+        </a>
+        {% else %}
+        <span class="muted">Файл больше не хранится.</span>
+        {% endif %}
+        <div class="panel-foot">
+          <div class="kv"><span class="muted">Списано <span class="mono">{{ charged|sec if charged else '—' }}</span></span><a href="/new">Новый ролик →</a></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</main>
+{% endblock %}

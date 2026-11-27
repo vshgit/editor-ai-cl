@@ -1,0 +1,52 @@
+{% from "_icons.html" import logo_svg, clock %}
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{% block title %}монтаж-AI{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/app.css?v=1">
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+</head>
+<body class="{% block bodyclass %}app{% endblock %}">
+{% block chrome %}
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="logo" href="/new">{{ logo_svg(26) }}<span>монтаж-AI</span></a>
+    <nav class="nav" aria-label="Разделы">
+      <a href="/new" {% if nav == 'new' %}aria-current="page"{% endif %}>Новый ролик</a>
+      <a href="/videos" {% if nav == 'videos' %}aria-current="page"{% endif %}>Мои ролики</a>
+    </nav>
+    <div class="top-right">
+      <a class="chip" href="/balance" aria-label="Баланс">{{ clock() }}<span data-balance>{{ balance.available|sec }}</span></a>
+      <a class="topup" href="/balance">Пополнить</a>
+      <div class="menu">
+        <button class="avatar" type="button" aria-label="Профиль: {{ user.login }}" aria-expanded="false" data-menu>{{ user.initials }}</button>
+        <div class="menu-pop" hidden data-menu-pop>
+          <div class="who">{{ user.login }}</div>
+          <form method="post" action="/logout"><button type="submit">Выйти</button></form>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+<header class="mtop">
+  <a class="logo" href="/new">{{ logo_svg(22) }}<span>монтаж-AI</span></a>
+  <a class="chip" href="/balance" aria-label="Баланс">{{ clock(14, 2.2) }}<span data-balance>{{ balance.available|sec }}</span></a>
+</header>
+{% endblock %}
+{% block body %}{% endblock %}
+{% block tabbar %}
+<nav class="tabbar" aria-label="Разделы">
+  <a href="/new" {% if nav == 'new' %}aria-current="page"{% endif %}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Новый ролик</a>
+  <a href="/videos" {% if nav == 'videos' %}aria-current="page"{% endif %}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v5M16 4v5"/></svg>Мои ролики</a>
+  <a href="/balance" {% if nav == 'balance' %}aria-current="page"{% endif %}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>Баланс</a>
+</nav>
+{% endblock %}
+<script src="/static/app.js?v=1"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Мои ролики — монтаж-AI{% endblock %}
+{% block body %}
+<main class="main main-wide" id="videos-page" data-poll="{{ 1 if in_work else 0 }}">
+  <div class="pagehead">
+    <div>
+      <div class="label">МОНТАЖНЫЙ ЛИСТ</div>
+      <h1 class="h1-big">Мои ролики</h1>
+    </div>
+    <a class="btn btn-primary" href="/new"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Новый ролик</a>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="muted">Доступно</div><div class="mono" data-balance>{{ balance.available|sec }}</div></div>
+    <div class="stat"><div class="muted">В резерве — спишем при успехе</div><div class="mono">{{ balance.reserved|sec }}</div></div>
+    <div class="stat"><div class="muted">В монтажке сейчас</div><div class="mono">{{ in_work }} {{ 'ролик' if in_work % 10 == 1 and in_work % 100 != 11 else ('ролика' if in_work % 10 in (2, 3, 4) and in_work % 100 not in (12, 13, 14) else 'роликов') }}</div></div>
+  </div>
+
+  {% if rows %}
+  <div class="rows">
+    {% for r in rows %}
+    <div class="row">
+      <div class="thumb" aria-hidden="true"><span>{{ (r.result_duration or r.duration)|tc }}</span></div>
+      <div class="row-main">
+        <div class="row-title">{{ r.title }}</div>
+        <div class="row-meta">загружен {{ r.created_at|day }}{% if r.width %} · {{ r.width }}×{{ r.height }}{% endif %}{% if r.status == 'done' and r.duration %} · было {{ r.duration|tc }}{% endif %}</div>
+        {% if r.enabled %}<div class="tags">{% for t in r.enabled %}<span>{{ t }}</span>{% endfor %}</div>{% endif %}
+      </div>
+      <div class="row-state st-{{ r.status }}">
+        <div class="st-name">
+          {%- if r.status == 'done' %}Снято!
+          {%- elif r.status == 'failed' %}Не получилось смонтировать
+          {%- elif r.status == 'uploaded' %}Загружен, монтаж не начат
+          {%- elif r.status == 'expired' %}Срок хранения истёк
+          {%- else %}{{ r.live }}{% endif -%}
+        </div>
+        <div class="mini"><div data-w="{{ r.pct if r.status not in ('uploaded',) else 0 }}"></div></div>
+        <div class="sub">
+          {%- if r.status == 'done' %}готов, хранится до {{ r.expires_at.strftime('%d.%m') if r.expires_at else '' }}
+          {%- elif r.status == 'failed' %}{{ r.cost|sec }} вернули на баланс
+          {%- elif r.status == 'queued' %}{% if r.position %}вы {{ r.position }}-й в очереди{% else %}в очереди{% endif %} · резерв {{ r.cost|sec }}
+          {%- elif r.status == 'processing' %}этап {{ r.stage_index }} из {{ r.stage_total }} · резерв {{ r.cost|sec }}
+          {%- elif r.status == 'uploaded' %}секунды не списаны
+          {%- else %}файл удалён{% endif -%}
+        </div>
+      </div>
+      {% if r.status == 'done' %}<a class="row-act" href="/videos/{{ r.id }}">Скачать</a>
+      {% elif r.status == 'failed' %}<a class="row-act" href="/new">Загрузить снова</a>
+      {% elif r.status == 'uploaded' %}<a class="row-act" href="/videos/{{ r.id }}">Продолжить</a>
+      {% elif r.status == 'expired' %}<a class="row-act" href="/new">Новый ролик</a>
+      {% else %}<a class="row-act" href="/videos/{{ r.id }}">Смотреть</a>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  <p class="fine">Видите только свои ролики. Вкладку можно закрыть — монтаж продолжится на сервере.</p>
+  {% else %}
+  <div class="empty"><p>Здесь появятся ваши ролики.</p><a href="/new">Новый ролик →</a></div>
+  {% endif %}
+</main>
+{% endblock %}
+{% block scripts %}<script src="/static/videos.js?v=1"></script>{% endblock %}

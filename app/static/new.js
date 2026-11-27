@@ -1,0 +1,317 @@
+/* "Новый ролик": client checks, tus upload with resume, server check, options, start. */
+(function () {
+  "use strict";
+  var root = document.getElementById("new-page");
+  if (!root) return;
+  var A = window.App;
+  var $ = function (sel) { return root.querySelector(sel); };
+  var $$ = function (sel) { return Array.prototype.slice.call(root.querySelectorAll(sel)); };
+
+  var MAX_BYTES = Number(root.dataset.maxBytes);
+  var MAX_SEC = Number(root.dataset.maxSeconds);
+  var available = Number(root.dataset.available);
+  var CHUNK = 50 * 1024 * 1024;
+  var OPT_KEY = "montage.options";
+
+  var st = { file: null, duration: null, upload: null, uploadId: null, jobId: null, cost: null,
+             pct: 0, sent: 0, startedAt: 0, mode: "empty", paused: false };
+
+  /* ---------- options ---------- */
+  function loadOptions() {
+    try {
+      var saved = JSON.parse(localStorage.getItem(OPT_KEY) || "null");
+      if (saved && !root.dataset.jobId) {
+        $$("[data-opt]").forEach(function (b) {
+          if (b.dataset.opt in saved) b.setAttribute("aria-pressed", saved[b.dataset.opt] ? "true" : "false");
+        });
+      }
+    } catch (e) { /* ignore */ }
+  }
+  function options() {
+    var o = {};
+    $$("[data-opt]").forEach(function (b) { o[b.dataset.opt] = b.getAttribute("aria-pressed") === "true"; });
+    return o;
+  }
+  $$("[data-opt]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") === "true" ? "false" : "true");
+      try { localStorage.setItem(OPT_KEY, JSON.stringify(options())); } catch (e) { /* ignore */ }
+    });
+  });
+
+  /* ---------- view ---------- */
+  function show(mode) {
+    st.mode = mode;
+    $$("[data-state]").forEach(function (el) {
+      el.hidden = el.dataset.state !== mode;
+    });
+    $("[data-resume-hint]").hidden = mode !== "empty" || !$("[data-resume-hint]").dataset.has;
+    renderSide();
+  }
+  function renderSide() {
+    var start = $("[data-start]"), wait = $("[data-wait]");
+    var cost = st.cost != null ? st.cost : (st.duration ? Math.max(1, Math.ceil(st.duration)) : null);
+    $("[data-cost]").textContent = cost != null ? A.fmtSec(cost) : "—";
+    $("[data-after]").textContent = cost != null ? A.fmtSec(available - cost) : "—";
+    $("[data-tc]").textContent = st.duration ? A.fmtTc(st.duration, true) : "--:--:--";
+    var short = cost != null && cost > available;
+    $("[data-topup-link]").hidden = !short;
+    var ready = st.mode === "uploaded" && st.jobId && !short;
+    start.hidden = !ready;
+    wait.hidden = ready;
+    var pct = Math.floor(st.pct) + "%";
+    wait.textContent = short ? "Не хватает секунд на балансе" :
+      st.mode === "transfer" && st.checking ? "Проверяем файл…" :
+      st.mode === "transfer" ? (st.paused ? "Загрузка на паузе · " + pct : "Дождитесь загрузки · " + pct) :
+      "Сначала загрузите исходник";
+  }
+  function showError(title, text) {
+    $("[data-error-title]").textContent = title;
+    $("[data-error-text]").textContent = text || "";
+    show("error");
+  }
+  function fileMeta(extra) {
+    var parts = [];
+    if (st.duration) parts.push(A.fmtTc(st.duration));
+    if (st.file) parts.push(A.fmtMb(st.file.size));
+    if (extra) parts.push(extra);
+    return parts.join(" · ");
+  }
+  function renderTransfer() {
+    var t = $("[data-transfer]");
+    t.classList.toggle("paused", st.paused);
+    $("[data-file-name]").textContent = st.file ? st.file.name : "";
+    $("[data-file-meta]").textContent = fileMeta();
+    $("[data-pct]").textContent = Math.floor(st.pct) + "%";
+    $("[data-bar]").style.width = st.pct + "%";
+    $("[data-bytes]").textContent = st.file ? A.fmtMb(st.sent) + " из " + A.fmtMb(st.file.size) : "";
+    $("[data-transfer-label]").textContent = st.checking ? "проверяем файл…" : st.paused ? "на паузе" : "загружаем…";
+    var eta = "";
+    if (st.checking) eta = "";
+    else if (st.paused) eta = "нет связи";
+    else if (st.sent > 0 && st.startedAt) {
+      var rate = st.sent / ((Date.now() - st.startedAt) / 1000);
+      var left = rate > 0 ? (st.file.size - st.sent) / rate : 0;
+      eta = left > 90 ? "≈ " + Math.round(left / 60) + " мин" : left > 5 ? "≈ " + Math.round(left) + " с" : "";
+    }
+    $("[data-eta]").textContent = eta;
+    $("[data-uploading]").hidden = st.paused || st.checking;
+    $("[data-broken]").hidden = !st.paused;
+    if (st.paused) {
+      $("[data-broken-text]").textContent = "Продолжим с места остановки — " + A.fmtMb(st.sent) +
+        " уже на сервере. Пробуем снова автоматически.";
+    }
+    renderSide();
+  }
+
+  /* ---------- client checks ---------- */
+  function probeDuration(file) {
+    return new Promise(function (resolve) {
+      var v = document.createElement("video");
+      var url = URL.createObjectURL(file);
+      var done = function (d) { URL.revokeObjectURL(url); resolve(d); };
+      var timer = setTimeout(function () { done(null); }, 8000);
+      v.preload = "metadata";
+      v.muted = true;
+      v.onloadedmetadata = function () { clearTimeout(timer); done(isFinite(v.duration) ? v.duration : null); };
+      v.onerror = function () { clearTimeout(timer); done(null); };  // e.g. HEVC without a decoder
+      v.src = url;
+    });
+  }
+  async function pick(file) {
+    if (!file) return;
+    if (st.upload) { try { st.upload.abort(); } catch (e) { /* ignore */ } }
+    st = { file: file, duration: null, upload: null, uploadId: null, jobId: null, cost: null,
+           pct: 0, sent: 0, startedAt: 0, mode: "empty", paused: false, checking: false };
+    var ext = (file.name.split(".").pop() || "").toLowerCase();
+    if (ext !== "mp4" && ext !== "mov") {
+      return showError("Файл ." + ext + " — нужен MP4 или MOV", "Сохраните ролик в MP4 или MOV. Загрузка не начиналась.");
+    }
+    if (file.size > MAX_BYTES) {
+      return showError("Файл " + A.fmtGb(file.size) + " — максимум " + Math.round(MAX_BYTES / Math.pow(1024, 3)) + " ГБ",
+        "Снимите в 1080p или сожмите файл. Загрузка не начиналась.");
+    }
+    st.duration = await probeDuration(file);
+    if (st.duration && st.duration > MAX_SEC + 0.5) {
+      return showError("Ролик " + A.fmtTc(st.duration) + " — максимум " + Math.round(MAX_SEC / 60) + " минут",
+        "Обрежьте ролик или разделите на части. Загрузка не начиналась.");
+    }
+    if (st.duration && Math.ceil(st.duration) > available) {
+      showError("Не хватает секунд на балансе",
+        "Ролик длится " + A.fmtSec(Math.ceil(st.duration)) + ", на балансе " + A.fmtSec(available) +
+        ". Пополните баланс — загрузка не начиналась.");
+      return;
+    }
+    startUpload();
+  }
+
+  /* ---------- tus upload ---------- */
+  function startUpload() {
+    var file = st.file;
+    var meta = { filename: file.name, filetype: file.type || "" };
+    if (st.duration) meta.duration = String(Math.round(st.duration * 1000) / 1000);
+    var up = new tus.Upload(file, {
+      endpoint: "/files/",
+      chunkSize: CHUNK,
+      retryDelays: [0, 1000, 3000, 5000, 10000, 15000, 30000, 30000, 60000, 60000, 60000],
+      metadata: meta,
+      removeFingerprintOnSuccess: true,
+      onShouldRetry: function (err) {
+        var s = err.originalResponse ? err.originalResponse.getStatus() : 0;
+        if (s === 401 || s === 403) { A.toLogin(); return false; }
+        if (s >= 400 && s < 500 && s !== 409 && s !== 423 && s !== 429) return false;
+        st.paused = true; renderTransfer();
+        return true;
+      },
+      onProgress: function (sent, total) {
+        if (!st.startedAt) st.startedAt = Date.now();
+        st.sent = sent; st.pct = total ? (sent / total) * 100 : 0;
+        st.paused = false;
+        renderTransfer();
+      },
+      onError: function (err) {
+        var res = err.originalResponse;
+        var s = res ? res.getStatus() : 0;
+        if (s >= 400 && s < 500) {
+          var msg = "";
+          try { msg = JSON.parse(res.getBody()).message; } catch (e) { msg = ""; }
+          showError(msg || "Сервер не принял файл", "Загрузка не начиналась, секунды не списаны.");
+          return;
+        }
+        st.paused = true; renderTransfer();  // network: keep the file, offer "Продолжить сейчас"
+      },
+      onSuccess: function () {
+        st.uploadId = up.url.split("/").filter(Boolean).pop();
+        st.pct = 100; st.sent = file.size; st.checking = true; st.paused = false;
+        renderTransfer();
+        pollCheck();
+      }
+    });
+    st.upload = up;
+    show("transfer");
+    renderTransfer();
+    up.findPreviousUploads().then(function (prev) {
+      if (prev.length) up.resumeFromPreviousUpload(prev[0]);
+      up.start();
+    });
+  }
+
+  async function pollCheck() {
+    for (var i = 0; i < 400; i++) {
+      try {
+        var r = await A.api("GET", "/api/uploads/" + st.uploadId);
+        if (r.state === "ready") {
+          st.jobId = r.job_id; st.duration = r.duration; st.cost = r.cost; available = r.available;
+          A.setBalance(available);
+          markUploaded(st.file ? st.file.name : "", fileMeta(r.width ? r.width + "×" + r.height : ""));
+          history.replaceState(null, "", "/videos/" + r.job_id);
+          return;
+        }
+        if (r.state === "rejected") {
+          showError("Файл не подошёл", (r.message || "") + " Секунды не списаны.");
+          return;
+        }
+      } catch (e) {
+        if (e.message === "auth") return;
+      }
+      await new Promise(function (res) { setTimeout(res, 1500); });
+    }
+    showError("Не удалось проверить файл", "Попробуйте загрузить его ещё раз. Секунды не списаны.");
+  }
+
+  function markUploaded(name, meta) {
+    $("[data-up-name]").textContent = name;
+    $("[data-up-meta]").textContent = meta;
+    show("uploaded");
+  }
+
+  /* ---------- previous unfinished upload (after reload) ---------- */
+  function findLeftover() {
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf("tus::") === 0) {
+          var v = JSON.parse(localStorage.getItem(k));
+          if (v && v.uploadUrl && v.metadata && v.metadata.filename) return v;
+        }
+      }
+    } catch (e) { /* ignore */ }
+    return null;
+  }
+  async function showLeftover() {
+    var v = findLeftover();
+    if (!v) return;
+    try {
+      var r = await fetch(v.uploadUrl, { method: "HEAD", headers: { "Tus-Resumable": "1.0.0" }, credentials: "same-origin" });
+      if (!r.ok) return;
+      var off = Number(r.headers.get("Upload-Offset") || 0);
+      var hint = $("[data-resume-hint]");
+      $("[data-resume-name]").textContent = v.metadata.filename;
+      $("[data-resume-done]").textContent = A.fmtMb(off) + " из " + A.fmtMb(v.size);
+      hint.dataset.has = "1";
+      hint.hidden = st.mode !== "empty";
+    } catch (e) { /* ignore */ }
+  }
+
+  /* ---------- wiring ---------- */
+  var input = $("[data-file]");
+  $$("[data-pick]").forEach(function (b) { b.addEventListener("click", function () { input.value = ""; input.click(); }); });
+  input.addEventListener("change", function () { pick(input.files[0]); });
+  var zone = $("[data-dropzone]");
+  ["dragenter", "dragover"].forEach(function (ev) {
+    zone.addEventListener(ev, function (e) { e.preventDefault(); zone.classList.add("dragover"); });
+  });
+  ["dragleave", "drop"].forEach(function (ev) {
+    zone.addEventListener(ev, function (e) { e.preventDefault(); zone.classList.remove("dragover"); });
+  });
+  zone.addEventListener("drop", function (e) { if (e.dataTransfer.files.length) pick(e.dataTransfer.files[0]); });
+  $("[data-cancel]").addEventListener("click", function () {
+    if (st.upload) st.upload.abort(true).catch(function () {});
+    st = { mode: "empty", pct: 0, sent: 0 };
+    show("empty");
+  });
+  $("[data-resume]").addEventListener("click", function () {
+    if (!st.upload) return;
+    st.upload.abort().then(function () { st.paused = false; renderTransfer(); st.upload.start(); });
+  });
+  window.addEventListener("online", function () {
+    if (st.upload && st.paused) { st.upload.abort().then(function () { st.upload.start(); }); }
+  });
+  window.addEventListener("offline", function () { if (st.mode === "transfer" && !st.checking) { st.paused = true; renderTransfer(); } });
+  $("[data-replace]").addEventListener("click", function () {
+    st = { mode: "empty", pct: 0, sent: 0 };
+    history.replaceState(null, "", "/new");
+    show("empty");
+  });
+  $("[data-start]").addEventListener("click", async function () {
+    var btn = this, err = $("[data-start-error]");
+    btn.disabled = true; err.hidden = true;
+    try {
+      await A.api("POST", "/api/jobs/" + st.jobId + "/start", { options: options() });
+      location.href = "/videos/" + st.jobId;
+    } catch (e) {
+      btn.disabled = false;
+      if (e.message === "auth") return;
+      err.textContent = e.message; err.hidden = false;
+      if (e.status === 402) $("[data-topup-link]").hidden = false;
+      if (e.status === 409) location.href = "/videos/" + st.jobId;
+    }
+  });
+
+  /* ---------- initial state ---------- */
+  loadOptions();
+  var rejected = document.querySelector("template[data-rejected]");
+  if (root.dataset.jobId && root.dataset.jobStatus === "uploaded") {
+    st.jobId = root.dataset.jobId; st.cost = Number(root.dataset.jobCost) || null;
+    A.api("GET", "/api/jobs/" + st.jobId).then(function (j) {
+      st.duration = j.duration; st.cost = j.cost; available = j.balance.available;
+      markUploaded($("[data-up-name]").textContent, A.fmtTc(j.duration));
+    }).catch(function () {});
+    show("uploaded");
+  } else if (rejected) {
+    showError("Файл не подошёл", rejected.content.textContent.trim() + " Секунды не списаны.");
+  } else {
+    show("empty");
+    showLeftover();
+  }
+})();

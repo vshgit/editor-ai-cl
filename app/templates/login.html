@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% from "_icons.html" import logo_svg %}
+{% block title %}монтаж-AI — вход{% endblock %}
+{% block bodyclass %}login{% endblock %}
+{% block chrome %}{% endblock %}
+{% block tabbar %}{% endblock %}
+{% block body %}
+<div class="login-page">
+  <div class="stripes-top"></div>
+  <header class="login-head">
+    <span class="logo">{{ logo_svg(28) }}<span>монтаж-AI</span></span>
+  </header>
+  <main class="login-main">
+    <div class="hero">
+      <div class="hero-txt">
+        <div class="slate-tag"><span class="r">REC</span><span>СЦЕНА 1 · ДУБЛЬ 1</span></div>
+        <h1>Сняли на телефон.<br>Смонтируем <span class="accent">за вас.</span></h1>
+        <p>Загрузите сырой ролик — заберите готовый к публикации.</p>
+      </div>
+      <div class="phone" aria-hidden="true">
+        <div class="dash"></div>
+        <div class="ph-top"><span class="r">REC</span><span>00:04:12</span></div>
+        <div class="head"></div><div class="body"></div>
+        <div class="take">дубль 3 из 3 ✓</div>
+        <div class="cap"><span>смонтируем <span class="accent">за вас</span></span></div>
+      </div>
+    </div>
+
+    <div class="login-box">
+      <div class="login-card">
+        <div class="stripes-paper"></div>
+        {% if demo %}
+        <div class="card-in">
+          <h2>Демо-доступ готов</h2>
+          <div class="demo-card">
+            <div class="clap-stripes"></div>
+            <div class="in">
+              <div class="cap">ЛОГИН</div>
+              <div class="val" data-demo-login>{{ demo.login }}</div>
+              <div class="cap">ПАРОЛЬ</div>
+              <div class="val" data-demo-password>{{ demo.password }}</div>
+              <div class="warn">Пароль показываем один раз — сохраните его.</div>
+              <button class="copy" type="button" data-copy-demo>Скопировать</button>
+              <span class="sr" role="status" data-copy-status></span>
+            </div>
+          </div>
+          <form method="post" action="/login" class="sr-form">
+            <input type="hidden" name="login" value="{{ demo.login }}">
+            <input type="hidden" name="password" value="{{ demo.password }}">
+            <input type="hidden" name="next" value="/new">
+            <button class="btn btn-primary btn-block" type="submit">Войти</button>
+          </form>
+        </div>
+        {% else %}
+        <form method="post" action="/login">
+          <h2>Вход в монтажку</h2>
+          {% if notice %}<div class="msg msg-info" role="status">{{ notice }}</div>{% endif %}
+          {% if error %}<div class="msg msg-bad" role="alert">{{ error }}</div>{% endif %}
+          <label class="field">Логин
+            <input type="text" name="login" autocomplete="username" autocapitalize="none" spellcheck="false" required value="{{ login or '' }}">
+          </label>
+          <label class="field">Пароль
+            <input type="password" name="password" autocomplete="current-password" required>
+          </label>
+          <input type="hidden" name="next" value="{{ next }}">
+          <button class="btn btn-primary btn-block" type="submit">Войти</button>
+        </form>
+        <form method="post" action="/demo" class="card-in demo-form">
+          <div class="demo-block">
+            <div class="label">Нет аккаунта?</div>
+            {% if demo_error %}<div class="msg msg-bad" role="alert">{{ demo_error }}</div>{% endif %}
+            <button class="demo-btn" type="submit">Получить демо-доступ</button>
+            <span class="fine">Создадим логин и пароль, почта не нужна. На счёте — 3000 секунд монтажа.</span>
+          </div>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </main>
+</div>
+{% endblock %}
