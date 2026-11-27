@@ -7,8 +7,11 @@ C  «Заменить файл» -> confirm dialog -> «Сбросить и за
    file uploads again and is ready (Б8)
 D  no option selected -> «Выберите хотя бы одну опцию»
 E  after the montage, the same file -> a new upload is allowed
+F  upload a file, then «Заменить файл» -> «Сбросить и заменить» WITHOUT a reload -> an empty
+   «Новый ролик» that stays empty; the old draft address -> «Ролик не найден» (Б7)
 
 usage: python tests/e2e/upload_ux.py https://HOST BIG_FILE SMALL_FILE OUTDIR [--mobile]
+         [--fresh FILE]   # a short clip not uploaded before by this account (scenario F)
 """
 import argparse
 import json
@@ -27,6 +30,7 @@ def main():
     ap.add_argument("out")
     ap.add_argument("--mobile", action="store_true")
     ap.add_argument("--mbps", type=float, default=40)
+    ap.add_argument("--fresh", default=None)
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -124,6 +128,24 @@ def main():
         page.goto(a.base + "/videos")
         res["E_videos"] = [r.inner_text().replace("\n", " | ")[:160] for r in page.locator(".row").all()][:4]
         shot("E-videos")
+
+        # F: replace right after the upload, in the same page (Б7)
+        if a.fresh:
+            page.goto(a.base + "/new")
+            page.locator("[data-file]").set_input_files(a.fresh)
+            page.wait_for_url(re.compile(r"/videos/[0-9a-f-]+$"), timeout=120000)
+            expect(page.get_by_role("button", name="Начать монтаж")).to_be_visible()
+            f_draft = page.url
+            page.get_by_role("button", name="Заменить файл").click()
+            page.locator("dialog[data-confirm]").get_by_role("button", name="Сбросить и заменить").click()
+            page.wait_for_timeout(3000)  # the bug: a reload brought the draft back
+            res["F_url"] = page.url.replace(a.base, "")
+            res["F_empty"] = page.locator("[data-state=empty]:visible").count() > 0 and \
+                not page.get_by_role("button", name="Начать монтаж").is_visible()
+            shot("F-after-replace")
+            r = page.goto(f_draft)
+            res["F_old_draft"] = r.status
+            res["F_ok"] = res["F_empty"] and res["F_url"] == "/new" and r.status == 404
         b.close()
     print(json.dumps(res, ensure_ascii=False, indent=1))
 

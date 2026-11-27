@@ -172,6 +172,42 @@
     return [file.name, file.size, file.lastModified].join("|");
   }
 
+  var otherTabTimer = null;
+  function showOtherTab() {
+    showError("Эту загрузку продолжает другая вкладка",
+      "Файл не потерян: следите за загрузкой в той вкладке или откройте «Мои ролики».",
+      "В этой вкладке загрузка остановлена.", { wait: "Загрузка идёт в другой вкладке" });
+    // Б8: keep the message true — follow what the other tab does with the upload
+    clearInterval(otherTabTimer);
+    var file = st.file;
+    otherTabTimer = setInterval(async function () {
+      if (st.mode !== "error" || st.file !== file) { clearInterval(otherTabTimer); return; }
+      var found;
+      try { found = await A.api("GET", "/api/uploads-lookup?fp=" + encodeURIComponent(fingerprint(file))); }
+      catch (e) { return; }
+      if (found.state === "uploading") return;
+      clearInterval(otherTabTimer);
+      if (found.state === "draft") { location.href = "/videos/" + found.job_id + "?already=1"; return; }
+      showError("Загрузку отменили в другой вкладке",
+        "Загруженная часть удалена. Выберите файл заново — загрузка начнётся сначала.",
+        "", { wait: "Сначала загрузите исходник" });
+    }, 5000);
+  }
+
+  async function explainGone() {
+    var found = { state: "none" };
+    try { found = await A.api("GET", "/api/uploads-lookup?fp=" + encodeURIComponent(fingerprint(st.file))); }
+    catch (e) { if (e.message === "auth") return; }
+    if (found.state === "uploading") { showOtherTab(); return; }
+    if (found.state === "draft") {  // finished in another tab
+      location.href = "/videos/" + found.job_id + "?already=1";
+      return;
+    }
+    showError("Загрузку отменили в другой вкладке",
+      "Загруженная часть удалена. Выберите файл заново — загрузка начнётся сначала.",
+      "", { wait: "Сначала загрузите исходник" });
+  }
+
   function clientLog(event, status, message) {
     try {
       fetch("/api/client-log", { method: "POST", credentials: "same-origin",
@@ -218,7 +254,8 @@
       onShouldRetry: function (err) {
         var s = err.originalResponse ? err.originalResponse.getStatus() : 0;
         clientLog("retry", s, err.message);
-        if (s === 401 || s === 403) { A.toLogin(); return false; }
+        if (s === 401) { A.toLogin(); return false; }
+        if (s === 403) return false;  // not the session: the upload is gone or someone else's
         if (s >= 400 && s < 500 && s !== 409 && s !== 423 && s !== 429) return false;
         st.paused = true; renderTransfer();
         return true;
@@ -237,10 +274,13 @@
           var raw = "";
           try { raw = res.getBody() || ""; } catch (e) { raw = ""; }
           // Б3: the same upload continued in another tab (tusd interrupts this request)
-          if (/ERR_UPLOAD_INTERRUPTED|ERR_MISMATCHED_OFFSET|ERR_UPLOAD_LOCKED/.test(raw) || s === 409 || s === 423 || s === 403) {
-            showError("Эту загрузку продолжает другая вкладка",
-              "Файл не потерян: следите за загрузкой в той вкладке или откройте «Мои ролики».",
-              "В этой вкладке загрузка остановлена.", { wait: "Загрузка идёт в другой вкладке" });
+          if (/ERR_UPLOAD_INTERRUPTED|ERR_MISMATCHED_OFFSET|ERR_UPLOAD_LOCKED/.test(raw) || s === 409 || s === 423) {
+            showOtherTab();
+            return;
+          }
+          // Б8: 403 — the upload is not "uploading" any more: continued, finished or cancelled elsewhere
+          if (s === 403) {
+            explainGone();
             return;
           }
           var b = {};
@@ -360,7 +400,13 @@
   }
   async function resetAll() {
     var upId = st.upload && st.upload.url ? st.upload.url.split("/").pop() : st.uploadId;
-    if (st.upload) { try { await st.upload.abort(true); } catch (e) { /* ignore */ } }
+    var finished = !!st.jobId || st.mode === "uploaded" || st.checking;
+    if (st.upload) {
+      try {
+        if (finished) await st.upload.abort(false);   // nothing to delete on tusd: the draft goes below
+        else await st.upload.abort(true);              // stop and delete the partial upload
+      } catch (e) { /* ignore */ }
+    }
     try {
       if (st.jobId) await A.api("POST", "/api/jobs/" + st.jobId + "/discard");
       else if (upId) await A.api("POST", "/api/uploads/" + upId + "/discard");
