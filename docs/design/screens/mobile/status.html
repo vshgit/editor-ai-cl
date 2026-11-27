@@ -41,19 +41,22 @@ a{color:#F5B83D}a:hover{color:#FFD27A}
       <div style="height:28px;background:repeating-linear-gradient(-45deg,#141414 0 16px,#F2EFE9 16px 32px)"></div>
       <div style="display:flex;border-bottom:2px solid #141414;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.08em">
         <div style="flex:1;padding:8px 12px;border-right:2px solid #141414">ИСХОДНИК<div style="margin-top:2px;font-size:14px;letter-spacing:0">07:40</div></div>
-        <div style="flex:1;padding:8px 12px;border-right:2px solid #141414">ЭТАП<div style="margin-top:2px;font-size:14px;letter-spacing:0">{{stageNo}} / 9</div></div>
+        <div style="flex:1;padding:8px 12px;border-right:2px solid #141414">ЭТАП<div style="margin-top:2px;font-size:14px;letter-spacing:0">{{stageNo}} / {{total}}</div></div>
         <div style="flex:1;padding:8px 12px">ПРОШЛО<div style="margin-top:2px;font-size:14px;letter-spacing:0">03:12</div></div>
       </div>
       <div style="padding:18px 16px 18px">
         <div style="display:flex;align-items:center;gap:6px;font-family:'JetBrains Mono',monospace;font-size:11px;color:#B3261E">
-          <span style="width:8px;height:8px;border-radius:50%;background:#D93A2E;animation:rec 1.2s infinite"></span>{{badge}}
+          <span style="width:8px;height:8px;border-radius:50%;background:#D93A2E;animation:{{anim}}"></span>{{badge}}
         </div>
         <div style="margin-top:8px;font-family:Unbounded,sans-serif;font-weight:700;font-size:25px;line-height:1.15;letter-spacing:-0.02em">{{current}}</div>
         <div style="margin-top:16px;display:flex;align-items:center;gap:10px">
-          <div style="flex:1;height:10px;border-radius:5px;background:#D9D4CA;overflow:hidden"><div style="height:100%;width:{{pct}};background:#141414"></div></div>
+          <div style="flex:1;height:10px;border-radius:5px;background:#D9D4CA;overflow:hidden"><div style="height:100%;width:{{pct}};background:{{barColor}}"></div></div>
           <span style="font-family:'JetBrains Mono',monospace;font-size:15px">{{pct}}</span>
         </div>
         <div style="margin-top:8px;font-size:13px;color:#4A4740">{{formal}}</div>
+        <sc-if value="{{isFailed}}" hint-placeholder-val="{{ false }}">
+          <a href="MobNew.dc.html" style="margin-top:14px;display:block;text-align:center;text-decoration:none;color:#F2EFE9;background:#141414;border-radius:12px;padding:14px;font-size:15px;font-weight:600">Новый ролик</a>
+        </sc-if>
         <sc-if value="{{isDone}}" hint-placeholder-val="{{ false }}">
           <a href="MobDone.dc.html" style="margin-top:14px;display:block;text-align:center;text-decoration:none;color:#F2EFE9;background:#141414;border-radius:12px;padding:14px;font-size:15px;font-weight:600">Смотреть результат</a>
         </sc-if>
@@ -64,13 +67,13 @@ a{color:#F5B83D}a:hover{color:#FFD27A}
       <span style="font-size:12px;color:#C9C5BD;background:#1F1F23;border-radius:6px;padding:6px 9px">Дубли и паузы</span>
       <span style="font-size:12px;color:#C9C5BD;background:#1F1F23;border-radius:6px;padding:6px 9px">Субтитры</span>
       <span style="font-size:12px;color:#C9C5BD;background:#1F1F23;border-radius:6px;padding:6px 9px">Цветокор</span>
-      <span style="font-size:12px;color:#C9C5BD;background:#1F1F23;border-radius:6px;padding:6px 9px">Видеомемы</span>
+      <span style="font-size:12px;color:#C9C5BD;background:#1F1F23;border-radius:6px;padding:6px 9px;color:{{memesColor}}">{{memesChip}}</span>
     </div>
 
     <div style="background:#17171A;border:1px solid #2A2A30;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;font-size:13px;line-height:1.45">
-      <div><b style="font-weight:600;color:#F2EFE9">Можно закрыть приложение.</b> <span style="color:#A39F97">Монтаж идёт на сервере.</span></div>
+      <div><b style="font-weight:600;color:#F2EFE9">Можно закрыть вкладку.</b> <span style="color:#A39F97">Монтаж идёт на сервере.</span></div>
       <div><b style="font-weight:600;color:#F2EFE9">Сбой?</b> <span style="color:#A39F97">Продолжим с последнего этапа, дважды не спишем.</span></div>
-      <div style="display:flex;justify-content:space-between;padding-top:8px;border-top:1px solid #2A2A30"><span style="color:#A39F97">В резерве</span><span style="font-family:'JetBrains Mono',monospace;color:#F2EFE9">460 с</span></div>
+      <div style="display:flex;justify-content:space-between;padding-top:8px;border-top:1px solid #2A2A30"><span style="color:#A39F97">{{resLabel}}</span><span style="font-family:'JetBrains Mono',monospace;color:#F2EFE9">460 с</span></div>
     </div>
   </main>
 
@@ -87,18 +90,41 @@ a{color:#F5B83D}a:hover{color:#FFD27A}
   </nav>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;stage&quot;:{&quot;editor&quot;:&quot;range&quot;,&quot;default&quot;:8,&quot;min&quot;:0,&quot;max&quot;:8,&quot;step&quot;:1},&quot;$preview&quot;:{&quot;width&quot;:390,&quot;height&quot;:844}}">
+<script type="text/x-dc" data-dc-script data-props='{"stage":{"editor":"range","default":5,"min":0,"max":8,"step":1},"memesOn":{"editor":"boolean","default":true},"failed":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   renderVals() {
-    const cur = Math.max(0, Math.min(8, Math.round(this.props.stage ?? 5)));
-    const fun = ['Ждём свободную монтажку', 'Отсматриваем материал', 'Расшифровываем реплики', 'Выбираем лучший дубль', 'Подбираем мемы', 'Колорист за работой', 'Пишем субтитры', 'Финальная склейка', 'Снято!'];
-    const formal = ['В очереди: вы 3-й', 'Подготовка видео', 'Распознавание речи', 'Дубли и паузы', 'Подбор мемов', 'Цветокоррекция', 'Субтитры', 'Рендер', 'Готово'];
+    const memesOn = this.props.memesOn ?? true;
+    const failed = this.props.failed ?? false;
+    const all = [
+      { key: 'queue', fun: 'Ждём свободную монтажку', formal: 'В очереди: вы 3-й' },
+      { key: 'prep', fun: 'Отсматриваем материал', formal: 'Подготовка видео' },
+      { key: 'asr', fun: 'Расшифровываем реплики', formal: 'Распознавание речи' },
+      { key: 'dupes', fun: 'Выбираем лучший дубль', formal: 'Дубли и паузы' },
+      { key: 'memes', fun: 'Подбираем мемы', formal: 'Подбор мемов' },
+      { key: 'color', fun: 'Колорист за работой', formal: 'Цветокоррекция' },
+      { key: 'subs', fun: 'Пишем субтитры', formal: 'Субтитры' },
+      { key: 'render', fun: 'Финальная склейка', formal: 'Рендер' },
+      { key: 'done', fun: 'Снято!', formal: 'Готово' }
+    ];
+    const list = all.filter((s) => s.key !== 'memes' || memesOn);
+    const M = list.length;
+    const cur = Math.max(0, Math.min(M - 1, Math.round(this.props.stage ?? 5)));
+    const s = list[cur];
+    const isDone = !failed && cur === M - 1;
     return {
-      current: fun[cur], stageNo: cur + 1,
-      formal: 'Этап ' + (cur + 1) + ' из 9 · ' + formal[cur],
-      pct: Math.round((cur / 8) * 100) + '%',
-      badge: cur === 8 ? 'СТОП, СНЯТО' : cur === 0 ? 'ОЖИДАНИЕ' : 'ИДЁТ МОНТАЖ',
-      isDone: cur === 8
+      current: failed ? 'Не получилось смонтировать' : s.fun,
+      stageNo: cur + 1, total: M,
+      formal: failed ? 'Остановились на этапе «' + s.formal + '» · 460 с вернули на баланс' : 'Этап ' + (cur + 1) + ' из ' + M + ' · ' + s.formal,
+      pct: Math.round((cur / (M - 1)) * 100) + '%',
+      badge: failed ? 'СТОП' : isDone ? 'СТОП, СНЯТО' : cur === 0 ? 'ОЖИДАНИЕ' : 'ИДЁТ МОНТАЖ',
+      isDone, isFailed: failed,
+      anim: failed || isDone ? 'none' : 'rec 1.2s infinite',
+      barColor: failed ? '#B3261E' : '#141414',
+      memesLabel: memesOn ? 'вкл' : 'выкл',
+      memesColor: memesOn ? '#F2EFE9' : '#8A877F',
+      memesAccent: memesOn ? '#F5B83D' : '#8A877F',
+      memesChip: memesOn ? 'Видеомемы' : 'Видеомемы: выкл',
+      resLabel: failed ? 'Вернули на баланс' : 'В резерве'
     };
   }
 }

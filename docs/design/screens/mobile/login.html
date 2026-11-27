@@ -31,6 +31,7 @@ input:focus{outline:2px solid #F5B83D;outline-offset:1px}
     <p style="margin:12px 0 0;font-size:15px;line-height:1.5;color:#C9C5BD">Загрузите сырой ролик — заберите готовый к публикации.</p>
   </div>
 
+  <sc-if value="{{noDemo}}" hint-placeholder-val="{{ true }}">
   <form style="margin:28px 20px 0;background:#17171A;border:1px solid #2A2A30;border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:14px">
     <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;color:#C9C5BD">Логин
       <input type="text" autocomplete="username" style="background:#0E0E10;border:1px solid #3A3A42;border-radius:10px;padding:13px;color:#F2EFE9;font:16px Inter,sans-serif">
@@ -40,19 +41,56 @@ input:focus{outline:2px solid #F5B83D;outline-offset:1px}
     </label>
     <a href="MobNew.dc.html" style="display:block;text-align:center;color:#141414;background:#F5B83D;text-decoration:none;padding:15px;font-size:16px;font-weight:600;border-radius:12px">Войти</a>
   </form>
-
-  <div style="margin:20px 20px 0">
-    <div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#A39F97;letter-spacing:0.08em">ДЕМО-АККАУНТЫ</div>
-    <div style="margin-top:10px;display:flex;gap:8px">
-      <a href="MobNew.dc.html" style="flex:1;text-align:center;text-decoration:none;color:#F2EFE9;background:#1F1F23;border-radius:999px;padding:12px;font-size:14px">Блогер 1</a>
-      <a href="MobNew.dc.html" style="flex:1;text-align:center;text-decoration:none;color:#F2EFE9;background:#1F1F23;border-radius:999px;padding:12px;font-size:14px">Блогер 2</a>
-    </div>
+  </sc-if>
+  <sc-if value="{{hasDemo}}" hint-placeholder-val="{{ false }}">
+  <div style="margin:24px 20px 0;background:#17171A;border:1px solid #2A2A30;border-radius:18px">
+  <div style="padding:20px;display:flex;flex-direction:column;gap:14px">
+          <h2 style="margin:0;font-family:Unbounded,sans-serif;font-weight:500;font-size:19px">Ваш демо-доступ</h2>
+          <div style="border-radius:14px;overflow:hidden;background:#F2EFE9;color:#141414">
+            <div style="height:14px;background:repeating-linear-gradient(-45deg,#141414 0 10px,#F2EFE9 10px 20px)"></div>
+            <div style="padding:6px 16px 10px">
+              <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #D9D4CA">
+                <span style="flex:1;min-width:0"><span style="display:block;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.08em;color:#4A4740">ЛОГИН</span><span style="display:block;margin-top:2px;font-family:'JetBrains Mono',monospace;font-size:16px">tarantino-07</span></span>
+                <button type="button" onClick="{{copyLogin}}" aria-label="Скопировать логин" style="flex:none;min-width:44px;height:44px;border:1px solid #BDB7AC;background:transparent;border-radius:10px;color:#141414;font:500 13px Inter,sans-serif;cursor:pointer;padding:0 10px">{{loginBtn}}</button>
+              </div>
+              <div style="display:flex;align-items:center;gap:12px;padding:10px 0">
+                <span style="flex:1;min-width:0"><span style="display:block;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.08em;color:#4A4740">ПАРОЛЬ</span><span style="display:block;margin-top:2px;font-family:'JetBrains Mono',monospace;font-size:16px">kadr-4815-mz</span></span>
+                <button type="button" onClick="{{copyPass}}" aria-label="Скопировать пароль" style="flex:none;min-width:44px;height:44px;border:1px solid #BDB7AC;background:transparent;border-radius:10px;color:#141414;font:500 13px Inter,sans-serif;cursor:pointer;padding:0 10px">{{passBtn}}</button>
+              </div>
+            </div>
+          </div>
+          <p style="margin:0;font-size:13px;line-height:1.5;color:#C9C5BD">Сохраните логин и пароль — они понадобятся, чтобы войти снова. На балансе 3 000 секунд монтажа.</p>
+          <a href="MobNew.dc.html" style="display:block;text-align:center;color:#141414;background:#F5B83D;text-decoration:none;padding:16px;font-size:16px;font-weight:600;border-radius:12px">Войти с этими данными</a>
+          <button type="button" onClick="{{reset}}" style="border:0;background:transparent;color:#C9C5BD;padding:12px;font:500 14px Inter,sans-serif;cursor:pointer;text-decoration:underline">У меня уже есть логин</button>
+        </div>
   </div>
+  </sc-if>
+
+  <sc-if value="{{noDemo}}" hint-placeholder-val="{{ true }}">
+  <div style="margin:16px 20px 0">
+            <button type="button" onClick="{{issue}}" style="width:100%;border:1px solid #3A3A42;background:transparent;color:#F2EFE9;border-radius:12px;padding:15px;font:600 15px Inter,sans-serif;cursor:pointer">Получить демо-доступ</button>
+            <div style="margin-top:8px;font-size:12px;line-height:1.5;color:#A39F97;text-align:center">Выдадим логин и пароль, на балансе — 3 000 секунд монтажа</div>
+          </div>
+  </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"demoIssued":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
-  renderVals() { return {}; }
+  renderVals() {
+    const st = this.state || {};
+    const issued = st.issued ?? (this.props.demoIssued ?? false);
+    return {
+      noDemo: !issued, hasDemo: issued,
+      loginBtn: st.cl ? '✓' : 'Копировать', passBtn: st.cp ? '✓' : 'Копировать',
+      issue: () => this.setState({ issued: true, cl: false, cp: false }),
+      reset: () => this.setState({ issued: false }),
+      copyLogin: () => this.setState({ cl: true }),
+      copyPass: () => this.setState({ cp: true })
+    };
+  }
+  componentDidUpdate(prevProps) {
+    if (prevProps.demoIssued !== this.props.demoIssued) this.setState({ issued: undefined });
+  }
 }
 </script>
 </body>

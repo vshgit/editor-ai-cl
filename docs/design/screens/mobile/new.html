@@ -22,7 +22,7 @@ button:focus-visible{outline:2px solid #F5B83D;outline-offset:2px}
       <span style="font-family:Unbounded,sans-serif;font-weight:700;font-size:15px">монтаж-AI</span>
     </span>
     <a href="MobBalance.dc.html" style="display:flex;align-items:center;gap:6px;text-decoration:none;color:#F2EFE9;border:1px solid #3A3A42;border-radius:999px;padding:9px 12px;font-family:'JetBrains Mono',monospace;font-size:13px">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F5B83D" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>1 928 с
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F5B83D" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>{{bal}}
     </a>
   </header>
 
@@ -53,9 +53,14 @@ button:focus-visible{outline:2px solid #F5B83D;outline-offset:2px}
     </sc-if>
     <sc-if value="{{isError}}" hint-placeholder-val="{{ false }}">
       <div style="border:1.5px dashed #FF8A7E;background:#121214;border-radius:16px;padding:14px">
-        <div style="font-size:15px;font-weight:600;color:#FF8A7E">Файл 4,2 ГБ — максимум 3 ГБ</div>
-        <div style="margin-top:4px;font-size:13px;line-height:1.45;color:#C9C5BD">Снимите в 1080p или сожмите файл. Загрузка не начиналась.</div>
-        <button type="button" onClick="{{pick}}" style="margin-top:10px;border:1px solid #3A3A42;background:transparent;color:#F2EFE9;border-radius:10px;padding:10px 14px;font:500 14px Inter,sans-serif;cursor:pointer">Выбрать другой файл</button>
+        <div style="font-size:15px;font-weight:600;color:#FF8A7E">{{errTitle}}</div>
+        <div style="margin-top:4px;font-size:13px;line-height:1.45;color:#C9C5BD">{{errText}} {{errNote}}</div>
+        <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+          <sc-if value="{{errTopUp}}" hint-placeholder-val="{{ false }}">
+            <a href="MobBalance.dc.html" style="text-decoration:none;color:#141414;background:#F5B83D;border-radius:10px;padding:11px 14px;font-size:14px;font-weight:600">Пополнить</a>
+          </sc-if>
+          <button type="button" onClick="{{pick}}" style="border:1px solid #3A3A42;background:transparent;color:#F2EFE9;border-radius:10px;padding:10px 14px;font:500 14px Inter,sans-serif;cursor:pointer">Выбрать другой файл</button>
+        </div>
         <div style="margin-top:10px;font-size:12px;color:#A39F97">До 15 мин и 3 ГБ · MP4, MOV (H.264, HEVC) · до 4K</div>
       </div>
     </sc-if>
@@ -137,7 +142,7 @@ button:focus-visible{outline:2px solid #F5B83D;outline-offset:2px}
   </nav>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;uploadState&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;пусто&quot;,&quot;загрузка&quot;,&quot;обрыв&quot;,&quot;загружено&quot;,&quot;ошибка&quot;],&quot;default&quot;:&quot;ошибка&quot;},&quot;$preview&quot;:{&quot;width&quot;:390,&quot;height&quot;:844}}">
+<script type="text/x-dc" data-dc-script data-props="{&quot;uploadState&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;пусто&quot;,&quot;загрузка&quot;,&quot;обрыв&quot;,&quot;загружено&quot;,&quot;ошибка: размер&quot;,&quot;ошибка: длина&quot;,&quot;ошибка: формат&quot;,&quot;ошибка: баланс&quot;,&quot;отклонён сервером&quot;],&quot;default&quot;:&quot;пусто&quot;},&quot;$preview&quot;:{&quot;width&quot;:390,&quot;height&quot;:844}}">
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -165,11 +170,19 @@ class Component extends DCLogic {
       return { ...d, pressed: on ? 'true' : 'false', track: on ? '#F5B83D' : '#3A3A42', knob: on ? '21px' : '3px',
         toggle: () => this.setState({ [d.key]: !on }) };
     });
+    const errs = {
+      'ошибка: размер': ['Файл 4,2 ГБ — максимум 3 ГБ', 'Снимите в 1080p или сожмите файл.', 'Загрузка не начиналась.'],
+      'ошибка: длина': ['Ролик 18:40 — максимум 15 минут', 'Обрежьте ролик или разделите его на части.', 'Загрузка не начиналась.'],
+      'ошибка: формат': ['Формат AVI не поддерживается', 'Загрузите MP4 или MOV (H.264 или HEVC) — подойдёт обычная запись камеры телефона.', 'Загрузка не начиналась.'],
+      'ошибка: баланс': ['Не хватает секунд монтажа', 'Ролик 14:05 — нужно 845 с, на балансе 600 с.', 'Пополните баланс или выберите ролик короче.'],
+      'отклонён сервером': ['Не удалось прочитать видео', 'Кодек ProRes не поддерживается — нужен H.264 или HEVC.', 'Файл загружен, но в монтаж не отправлен. Секунды не списаны.']
+    };
+    const err = errs[up] || ['', '', ''];
     const known = up === 'загрузка' || up === 'обрыв' || up === 'загружено';
-    const wait = { 'пусто': 'Сначала выберите исходник', 'ошибка': 'Сначала выберите исходник', 'загрузка': 'Дождитесь загрузки · 47%', 'обрыв': 'Загрузка на паузе · 47%' };
+    const wait = { 'отклонён сервером': 'Выберите другой файл', 'ошибка: размер': 'Сначала загрузите исходник', 'ошибка: длина': 'Сначала загрузите исходник', 'ошибка: формат': 'Сначала загрузите исходник', 'ошибка: баланс': 'Не хватает секунд', 'пусто': 'Сначала выберите исходник', 'ошибка': 'Сначала выберите исходник', 'загрузка': 'Дождитесь загрузки · 47%', 'обрыв': 'Загрузка на паузе · 47%' };
     return {
       opts,
-      isEmpty: up === 'пусто', isError: up === 'ошибка',
+      isEmpty: up === 'пусто', isError: !!errs[up], errTitle: err[0], errText: err[1], errNote: err[2], errTopUp: up === 'ошибка: баланс', bal: up === 'ошибка: баланс' ? '600 с' : '1 928 с',
       isTransfer: up === 'загрузка' || up === 'обрыв',
       isUploading: up === 'загрузка', isInterrupted: up === 'обрыв',
       isUploaded: up === 'загружено', notReady: up !== 'загружено',
