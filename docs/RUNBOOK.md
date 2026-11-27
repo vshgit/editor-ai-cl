@@ -54,4 +54,16 @@ scp out.mov dev-vm:/data/samples/
 Клипы: MP4 H.264, до 1080p, 1,5–4 с. Только свои клипы или клипы под открытой лицензией. Мемотека в интерфейсе (C5) пишет в ту же структуру.
 
 ## Замеры
-Скрипты и инструкция по запуску — `bench/` (появятся в TASK-01). Результаты — `bench/results/`, выводы — `docs/ECONOMICS.md`.
+Скрипты — `bench/`, подробная инструкция и переменные окружения — [`bench/README.md`](../bench/README.md). Результаты — `bench/results/` (CSV/JSON в git), тяжёлые файлы — `/data/bench/` на сервере, выводы — `docs/ECONOMICS.md`.
+
+```bash
+cd ~/editor-ai-cl/bench
+./run_all.sh                          # первый раз: установка (venv, GigaAM, модели ~1,3 ГБ) + все замеры
+SKIP_SETUP=1 TAG=run3 ./run_all.sh    # перезапуск без установки; ~50 мин на F2, результаты с меткой run3
+GEMINI_CHECK=1 SKIP_SETUP=1 TAG=run3 ./run_all.sh   # + 2 платных запроса к Gemini (ключ из .env)
+python3 capacity.py --tag run3        # пересчёт мощности F2 из результатов
+```
+- Во время замеров на сервере не должно идти других тяжёлых задач: ядра ограничиваются `taskset`, а не изоляцией.
+- Синтетический ролик HDR10 собирается из 4K-ролика один раз (~8 мин): если `/data/samples/synthetic/` пуст, задайте `SYN_SOURCE=<путь к 4K 60 HEVC>`.
+- Где лежит на сервере: `/data/bench/venv` (Python), `/data/bench/src/GigaAM` (официальный репозиторий, коммит зафиксирован в `bench/setup.sh`), `/data/bench/models` (чекпойнты и ONNX), `/data/bench/work` (рабочие копии, WAV, транскрипты, результаты рендера, `sample_ids.json` — соответствие id и файлов), `bench/results/asr-cuts/` (вырезки для прослушивания, не в git).
+- Уборка: `/data/bench/work` можно удалить целиком — он пересоздаётся прогоном (≈ 3 ГБ).

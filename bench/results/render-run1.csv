@@ -1,0 +1,5 @@
+date,tag,mode,cpus,segments,subtitle_events,overlays,plan_s,wall_s,cpu_s,peak_rss_mb,x_realtime,core_s_per_out_s,subs_size,subs_fps,subs_vfr,subs_duration_s,subs_audio,subs_mb,subs_mbps,clean_size,clean_fps,clean_vfr,clean_duration_s,clean_audio,clean_mb,clean_mbps,scenario
+2026-11-27 17:53,run1,single,all,30,195,3,360.0,229.92,837.28,844.9,1.57,2.326,1080x1920,30.0,False,360.0,aac,230.8,5.1,1080x1920,30.0,False,360.0,aac,230.2,5.1,1 worker x 4 cpus
+2026-11-27 17:57,run1,double,all,30,195,3,360.0,278.04,952.12,541.0,1.29,2.645,1080x1920,30.0,False,360.0,aac,230.8,5.1,1080x1920,30.0,False,360.0,aac,230.2,5.1,1 worker x 4 cpus
+2026-11-27 18:05,run1-w0,single,0-1,30,195,3,360.0,447.08,842.34,674.9,0.81,2.34,1080x1920,30.0,False,360.0,aac,230.8,5.1,1080x1920,30.0,False,360.0,aac,230.2,5.1,"2 workers x 2 cpus, parallel"
+2026-11-27 18:05,run1-w2,single,2-3,30,195,3,360.0,445.05,840.33,675.3,0.81,2.334,1080x1920,30.0,False,360.0,aac,230.8,5.1,1080x1920,30.0,False,360.0,aac,230.2,5.1,"2 workers x 2 cpus, parallel"
