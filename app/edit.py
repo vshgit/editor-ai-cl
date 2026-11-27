@@ -263,8 +263,10 @@ def pieces_from(phrases: list[dict], duration: float, words: list,
         return [[0.0, duration]], [], 0
     pieces, cuts, shortened = [], [], 0
     a = max(0.0, kept[0]["start"] - HEAD)
+    before = [q for q in phrases if q["id"] < kept[0]["id"]]
     if a > 0:
-        cuts.append({"a": 0.0, "b": a, "why": "тишина в начале"})
+        cuts.append({"a": 0.0, "b": a, "phrases": [q["id"] for q in before],
+                     "why": "; ".join(f"{q['id']}: {q['reason']}" for q in before) or "тишина в начале"})
     prev = kept[0]
     for p in kept[1:]:
         between = [q for q in phrases if prev["id"] < q["id"] < p["id"]]
@@ -300,9 +302,15 @@ def pieces_from(phrases: list[dict], duration: float, words: list,
         a = cut_b
         prev = p
     end = min(duration, prev["end"] + END_TAIL)
+    after = [q for q in phrases if q["id"] > prev["id"]]
+    if after:  # the cut after the last kept phrase must not run into a removed word's start
+        end = min(end, _quietest(energy, prev["end"] + 0.03,
+                                 max(prev["end"] + 0.03, min(prev["end"] + END_TAIL, after[0]["start"] - 0.02)),
+                                 prev["end"] + TAIL))
     pieces.append([round(a, 3), round(end, 3)])
     if duration - end > 0.05:
-        cuts.append({"a": round(end, 3), "b": round(duration, 3), "why": "тишина в конце"})
+        cuts.append({"a": round(end, 3), "b": round(duration, 3), "phrases": [q["id"] for q in after],
+                     "why": "; ".join(f"{q['id']}: {q['reason']}" for q in after) or "тишина в конце"})
     assert_safe(pieces, phrases)
     return pieces, cuts, shortened
 

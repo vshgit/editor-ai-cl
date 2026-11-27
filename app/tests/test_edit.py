@@ -81,3 +81,14 @@ def test_llm_failure_falls_back_to_rules(monkeypatch):
     p = edit.plan(words, 8.0, True, use_llm=True)
     assert p["mode"] == "rules" and p["llm_error"] == "HTTP 400"
     assert kept_text(p) == ["топ пять фактов о кино и его съёмках"]
+
+
+def test_head_and_tail_cuts_keep_the_reasons():  # Б2
+    words = (W("топ пять фак", 0.5) + W("топ пять фактов о кино", 3.0)
+             + W("топ пять фактов о новом кино и съёмках", 6.0) + W("ставь лайк", 10.0)
+             + W("ставь лайк и подпишись на канал", 12.0))
+    p = plan_of(words, 16.0)
+    head = p["cuts"][0]
+    assert head["a"] == 0.0 and head["why"] != "тишина в начале" and head["phrases"]
+    tail_or_inner = [c for c in p["cuts"] if c.get("phrases")]
+    assert all(c["why"] for c in tail_or_inner)

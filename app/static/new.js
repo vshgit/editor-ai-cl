@@ -234,8 +234,22 @@
         var s = res ? res.getStatus() : 0;
         clientLog("error", s, err.message);
         if (s >= 400 && s < 500) {
+          var raw = "";
+          try { raw = res.getBody() || ""; } catch (e) { raw = ""; }
+          // Б3: the same upload continued in another tab (tusd interrupts this request)
+          if (/ERR_UPLOAD_INTERRUPTED|ERR_MISMATCHED_OFFSET|ERR_UPLOAD_LOCKED/.test(raw) || s === 409 || s === 423 || s === 403) {
+            showError("Эту загрузку продолжает другая вкладка",
+              "Файл не потерян: следите за загрузкой в той вкладке или откройте «Мои ролики».",
+              "В этой вкладке загрузка остановлена.", { wait: "Загрузка идёт в другой вкладке" });
+            return;
+          }
           var b = {};
-          try { b = JSON.parse(res.getBody()); } catch (e) { b = {}; }
+          try { b = JSON.parse(raw); } catch (e) { b = {}; }
+          if (!b.title && s !== 413) {  // never a bare "error": say what happened and what to do
+            var code = (raw.match(/ERR_[A-Z_]+/) || [""])[0];
+            b = { title: "Загрузка прервалась", hint: "Выберите файл ещё раз — продолжим с места остановки." +
+                  (code ? " Код: " + code + "." : "") };
+          }
           if (!b.title && s === 413) b = { title: "Файл больше " + Math.round(MAX_BYTES / Math.pow(1024, 3)) + "\u00a0ГБ", hint: "Снимите в 1080p или сожмите файл." };
           var bal = b.code === "balance";
           showError(b.title || "Сервер не принял файл", b.hint || "",

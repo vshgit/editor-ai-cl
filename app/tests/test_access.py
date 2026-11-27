@@ -136,3 +136,15 @@ def test_topup_accepts_only_packs(seconds):
     with client() as c:
         login(c, "erin", pw)
         assert c.post("/api/balance/topup", json={"seconds": seconds}).status_code == 400
+
+
+def test_discarded_draft_page_is_not_found():  # Б1
+    a, pa = make_user("frank", "frank-pass-1")
+    job_id = make_uploaded_job(a)
+    assert jobs.discard(a, job_id=job_id)
+    with client() as c:
+        login(c, "frank", pa)
+        r = c.get(f"/videos/{job_id}")
+        assert r.status_code == 404 and "Ролик не найден" in r.text
+        assert c.get(f"/api/jobs/{job_id}").status_code == 200  # status for the API is honest
+        assert job_id not in c.get("/videos").text

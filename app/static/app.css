@@ -535,3 +535,4 @@ dialog.confirm h2 { margin: 0; font-family: var(--head); font-weight: 500; font-
 dialog.confirm p { margin: 0; color: var(--text-2); font-size: 15px; line-height: 1.5; }
 .confirm-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
 .confirm-actions .btn-ghost { font-size: 15px; padding: 14px 18px; border-radius: 12px; }
+.plan-note { margin: 4px 0 0; color: var(--muted); font-size: 12px; }

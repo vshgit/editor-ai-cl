@@ -66,7 +66,16 @@ def fmt_day(dt: datetime | None) -> str:
     return {0: "сегодня", 1: "вчера"}.get(days, dt.strftime("%d.%m.%Y"))
 
 
-templates.env.filters.update(sec=fmt_seconds, tc=fmt_tc, mb=fmt_mb, day=fmt_day)
+def fmt_tc1(sec) -> str:
+    """mm:ss.d — for short cuts in the edit plan (Б4)."""
+    if sec is None:
+        return "--:--"
+    t = round(float(sec), 1)
+    m, s = divmod(t, 60)
+    return f"{int(m):02d}:{s:04.1f}"
+
+
+templates.env.filters.update(sec=fmt_seconds, tc=fmt_tc, tc1=fmt_tc1, mb=fmt_mb, day=fmt_day)
 
 
 # --- request helpers ---------------------------------------------------------------------
@@ -206,8 +215,8 @@ def job_view(job: dict) -> dict:
         "status": status, "stage": job["stage"], "position": position,
         "live": live, "formal": formal, "pct": 100 if status == "done" else sv["pct"],
         "list_status": list_status(status, sv, position),
-        "step": {"uploaded": 1, "rejected": 1, "queued": 2, "processing": 2, "failed": 2,
-                 "done": 3, "expired": 3}[status],
+        "step": {"uploaded": 1, "rejected": 1, "discarded": 1, "queued": 2, "processing": 2,
+                 "failed": 2, "done": 3, "expired": 3}.get(status, 1),
         "stage_index": sv["index"], "stage_total": sv["total"],
         "duration": float(job["duration_s"]) if job["duration_s"] is not None else None,
         "size": job["size_bytes"], "width": job["width"], "height": job["height"],
@@ -245,7 +254,7 @@ def plan_view(job: dict) -> dict:
         cur = a
         for i in inner:
             out_track.append({"w": i["at"] - cur, "kind": "keep"})
-            out_track.append({"w": i["duration"], "kind": "meme", "label": "мем"})
+            out_track.append({"w": i["duration"], "kind": "meme", "label": "мем", "title": f"мем «{i['title']}»"})
             cur = i["at"]
         if b - cur > 1e-3:
             out_track.append({"w": b - cur, "kind": "keep"})
@@ -253,6 +262,8 @@ def plan_view(job: dict) -> dict:
     scale = max(duration, total_out)
     for x in src_track + out_track:
         x["pct"] = round(100 * x["w"] / scale, 3)
+        if x.get("label") and x["pct"] < 4:   # too narrow for the text (Б5): tooltip only
+            x["label"] = ""
     rest = round(100 * (scale - total_out) / scale, 3)
     by_id = {ph["id"]: ph for ph in d.get("phrases", [])}
 
@@ -284,7 +295,8 @@ def list_status(status: str, sv: dict, position) -> dict:
     if status == "queued":
         return {"name": "В очереди", "sub": f"вы {position}-й в очереди" if position else "в очереди"}
     return {"name": {"done": "Готово", "failed": "Ошибка монтажа", "uploaded": "Загружен · не начат",
-                     "expired": "Срок хранения истёк", "rejected": "Файл не подошёл"}[status], "sub": ""}
+                     "expired": "Срок хранения истёк", "rejected": "Файл не подошёл",
+                     "discarded": "Файл заменён"}.get(status, status), "sub": ""}
 
 
 def api_job(v: dict) -> dict:
@@ -328,6 +340,8 @@ def video_page(request: Request, job_id: str):
         return login_redirect(request)
     try:
         job = jobs.get(job_id, user.id)
+        if job["status"] == "discarded":  # replaced by «Заменить файл»: gone for the user
+            raise jobs.NotFound()
     except (jobs.NotFound, ValueError):
         resp = page(request, "notfound.html", user, nav="videos")
         resp.status_code = 404
