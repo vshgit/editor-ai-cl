@@ -17,6 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from . import accounts, jobs, ledger, pipeline
+from .edit import plural
 from .accounts import User
 from .db import migrate, tx
 from .settings import get_settings
@@ -282,9 +283,24 @@ def plan_view(job: dict) -> dict:
     cuts = [{"a": c["a"], "b": c["b"], "why": why(c)} for c in d.get("cuts", [])]
     memes = [{"at": i["at"], "title": i["title"], "phrase": i["phrase"], "reason": i["reason"]}
              for i in inserts]
-    mode = {"llm": "ИИ-судья", "rules": "правила (ИИ-проверка недоступна)",
+    groups = []
+    for g in d.get("groups") or []:
+        n = len(g["takes"])
+        if g.get("assembled"):
+            took = "собрано из дублей " + " и ".join(str(c) for c in g["chosen"])
+        elif g.get("chosen"):
+            took = f"оставлен {g['chosen'][0]}-й"
+        else:
+            took = "все убраны"
+        first = next((t for t in g["takes"] if t["active"]), g["takes"][0])
+        groups.append({"at": first["start"], "thought": g.get("thought") or first["text"][:40],
+                       "takes": f"{n} {plural(n, 'попытка', 'попытки', 'попыток')}", "took": took,
+                       "reason": g.get("reason") or ""})
+    fixes = [f for f in ((r.get("subs") or {}).get("fixes") or [])]
+    mode = {"llm": "ИИ", "rules": "правила (ИИ-проверка недоступна)",
             "no_speech": "речи нет — не резали", "off": "выключено"}.get(d.get("mode"), "")
     return {"src": src_track, "out": out_track, "rest": rest, "cuts": cuts, "memes": memes,
+            "groups": groups, "fixes": fixes,
             "mode": mode, "memes_mode": (r.get("memes") or {}).get("summary", "")}
 
 

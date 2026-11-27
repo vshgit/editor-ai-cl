@@ -182,11 +182,13 @@ class Subs(Stage):
     def run(self, ctx):
         pieces, inserts = layout(ctx)
         words = ctx.words("clean") or ctx.words()
+        words, fixed = subs.apply_fixes(words, (ctx.results.get("dupes") or {}).get("fixes"))
         evs = subs.events(words, pieces, [(i["after"], i["duration"]) for i in inserts])
         p = ctx.results["prepare"]
         subs.write_ass(evs, ctx.file("subs.ass"), p["out_width"], p["out_height"])
         subs.write_srt(evs, ctx.srt)
-        return {"events": len(evs), "summary": "готовы" if evs else "речи нет — субтитров нет"}
+        return {"events": len(evs), "fixes": fixed,
+                "summary": "готовы" if evs else "речи нет — субтитров нет"}
 
 
 class Render(Stage):

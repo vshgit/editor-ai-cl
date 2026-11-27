@@ -1,0 +1,117 @@
+"""TASK-04: the LLM edit markup — validation, assembly from takes, fallback, subtitle fixes."""
+
+import pytest
+
+from app import edit, llm, markup, subs
+from app.tests.test_edit import W
+
+
+def words_of(*phrases):
+    """[(text, start), ...] -> words, and the 1-based number of each phrase's first word."""
+    out, firsts = [], []
+    for text, start in phrases:
+        firsts.append(len(out) + 1)
+        out += W(text, start)
+    return out, firsts
+
+
+def fake(answer):
+    def judge(prompt, schema, *, purpose):
+        judge.prompt = prompt
+        return answer, {"purpose": purpose, "prompt_tokens": 1, "output_tokens": 1}
+    return judge
+
+
+def kept_words(p):
+    toks = p["tokens"]
+    return " ".join(toks[k - 1][0] for u in p["phrases"] if u["keep"]
+                    for k in range(u["from"], u["to"] + 1))
+
+
+def test_prompt_numbers_every_word_and_passes_rule_hints(monkeypatch):
+    words, _ = words_of(("топ пять фак", 0.5), ("топ пять фактов о новом кино и его съёмках", 2.5))
+    j = fake({"groups": [], "keep": [{"from": 4, "to": 12, "group": 0}], "removed": [], "fixes": []})
+    monkeypatch.setattr(llm, "judge", j)
+    edit.plan(words, 6.0, True)
+    assert "1:топ 2:пять 3:фак" in j.prompt and "9:кино" in j.prompt
+    assert "подсказка:" in j.prompt   # rules hint, not a limit
+
+
+def test_take_before_marker_and_assembly_from_two_takes(monkeypatch):
+    # take 1 is cut off, take 2 has the ending: the answer assembles 1..4 + 9..12
+    words, f = words_of(("съёмки шли три года и обошлись в", 0.5),
+                        ("обошлись студии в двадцать миллионов", 4.0),
+                        ("было", 7.0), ("дальше рассказ", 8.5))
+    ans = {"groups": [{"id": 1, "thought": "бюджет", "takes": [{"from": 1, "to": 7}, {"from": 8, "to": 12}],
+                       "reason": "собрано из 1 и 2"}],
+           "keep": [{"from": 1, "to": 5, "group": 1}, {"from": 8, "to": 12, "group": 1},
+                    {"from": 14, "to": 15, "group": 0}],
+           "removed": [{"from": 13, "to": 13, "why": "отметка удачного дубля"}], "fixes": []}
+    monkeypatch.setattr(llm, "judge", fake(ans))
+    p = edit.plan(words, 11.0, True)
+    assert p["mode"] == "llm"
+    assert kept_words(p) == "съёмки шли три года и обошлись студии в двадцать миллионов дальше рассказ"
+    g = p["groups"][0]
+    assert g["assembled"] and g["chosen"] == [1, 2]
+    marker = next(u for u in p["phrases"] if u["text"] == "было")
+    assert not marker["keep"] and marker["reason"] == "отметка удачного дубля"
+    # every kept word is inside a piece, no cut through a word
+    edit.assert_safe(p["pieces"], [dict(u, words=p["tokens"][u["from"] - 1:u["to"]]) for u in p["phrases"]])
+
+
+@pytest.mark.parametrize("keep", [
+    [{"from": 5, "to": 12, "group": 0}, {"from": 1, "to": 3, "group": 0}],  # out of order
+    [{"from": 1, "to": 5, "group": 0}, {"from": 4, "to": 12, "group": 0}],  # overlap
+    [{"from": 1, "to": 99, "group": 0}],                                    # outside
+    [],                                                                     # nothing kept
+])
+def test_bad_answer_falls_back_to_rules(monkeypatch, keep):
+    words, _ = words_of(("топ пять фак", 0.5), ("топ пять фактов о новом кино и его съёмках", 2.5))
+    monkeypatch.setattr(llm, "judge", fake({"groups": [], "keep": keep, "removed": [], "fixes": []}))
+    p = edit.plan(words, 6.0, True)
+    assert p["mode"] == "rules" and p["llm_error"].startswith("ответ не по схеме")
+    assert kept_words(p) == "топ пять фактов о новом кино и его съёмках"
+
+
+def test_llm_unavailable_falls_back(monkeypatch):
+    def boom(*a, **k):
+        raise llm.LLMError("network: TimeoutError")
+    monkeypatch.setattr(llm, "judge", boom)
+    words, _ = words_of(("топ пять фак", 0.5), ("топ пять фактов о новом кино и его съёмках", 2.5))
+    p = edit.plan(words, 6.0, True)
+    assert p["mode"] == "rules" and "Timeout" in p["llm_error"] and p["groups"]
+
+
+def test_filler_heard_only_by_clean_model_becomes_a_word():
+    v = W("её сожгли", 0.5) + W("второе", 2.5)
+    clean = [["её", 0.5, 0.8], ["сожгли.", 0.85, 1.15], ["Э-э,", 1.8, 2.1], ["второе.", 2.5, 2.8]]
+    toks = markup.tokens_from(v, clean)
+    assert [t[0] for t in toks] == ["её", "сожгли", "э-э", "второе"]
+
+
+def test_fillers_at_range_edges_are_trimmed():
+    toks = [["э-э", 0, .2], ["второе", .5, .9], ["мм", 1.0, 1.1], ["кхм", 1.5, 1.6]]
+    assert markup.tidy_keep([(1, 3, 0), (4, 4, 0)], toks) == [(2, 2, 0)]
+
+
+def test_fixes_names_only_and_every_occurrence(monkeypatch):
+    words, _ = words_of(("золотной апельсин кубрика снят быстро", 0.5), ("третий факт", 3.0),
+                        ("снова золотной апельсин", 5.0))
+    ans = {"groups": [], "keep": [{"from": 1, "to": 10, "group": 0}], "removed": [],
+           "fixes": [{"from": 1, "to": 2, "text": "Заводной апельсин"},
+                     {"from": 6, "to": 6, "text": "Третье"}]}
+    monkeypatch.setattr(llm, "judge", fake(ans))
+    p = edit.plan(words, 8.0, True)
+    assert [(f["from"], f["to"], f["right"]) for f in p["fixes"]] == [
+        (1, 2, "Заводной апельсин"), (9, 10, "Заводной апельсин")]
+
+
+def test_subtitle_fix_keeps_times_and_cards_have_no_final_period():
+    w = [["и", 1.0, 1.2], ["Золотой", 1.3, 1.7], ["Апельсин.", 1.8, 2.3],
+         ["Топ-5", 2.6, 2.9], ["фактов.", 3.0, 3.4], ["Ну.", 4.0, 4.2], ["Да.", 4.3, 4.5]]
+    w2, applied = subs.apply_fixes(w, [{"start": 1.3, "end": 2.3, "right": "Заводной апельсин"}])
+    assert [x[1:] for x in w2] == [x[1:] for x in w]
+    assert applied == [{"was": "Золотой Апельсин.", "now": "Заводной апельсин."}]
+    texts = [e["text"] for e in subs.events(w2, [[0, 10]], [])]
+    assert texts[:2] == ["и Заводной апельсин", "Топ-5 фактов"]
+    assert not any(t.endswith(".") and not t.endswith("...") for t in texts)

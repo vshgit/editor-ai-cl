@@ -16,8 +16,10 @@ import re
 
 FILLER_RX = re.compile(r"^(э+|э-э+|эм+|мм+|м-м|хм+|кхм+|а-а+|ээм|эмм)$")
 # "fixes" are for names only: an ordinal or a number word is never a name ("третий" -> "Третье")
-NUMBER_RX = re.compile(r"^(перв|втор|трет|четв[её]рт|пят|шест|седьм|восьм|девят|десят|одн|дв|тр[иое]|"
-                       r"сто|тысяч|миллион)\w*$")
+NUMBER_RX = re.compile(
+    r"^((перв|втор|трет|четв[её]рт|пят|шест|седьм|восьм|девят|десят)"
+    r"(ый|ой|ий|ая|ое|ье|ья|ьи|ого|ему|ьего|ому|ым|ом|ую|ые|ых|ыми|ей)?"
+    r"|один|одна|одно|два|две|три|четыре|пять|шесть|семь|восемь|девять|десять|сто|тысяч[аиу]?)$")
 
 RANGE = {"type": "OBJECT", "properties": {"from": {"type": "INTEGER"}, "to": {"type": "INTEGER"}},
          "required": ["from", "to"], "propertyOrdering": ["from", "to"]}
@@ -256,7 +258,7 @@ def _text(tokens, a, b):
 
 
 def build(tokens: list, keep: list, groups: list, removed: list, fixes: list,
-          prefer_why: bool = False) -> dict:
+          prefer_why: bool = False, split_gap: float = 0.6) -> dict:
     """Markup from kept ranges: units (all tokens, in order), groups with active / hidden takes."""
     n = len(tokens)
     kept_by = [0] * (n + 1)          # token -> index of its keep range (1-based), 0 = removed
@@ -291,7 +293,8 @@ def build(tokens: list, keep: list, groups: list, removed: list, fixes: list,
         if kept_by[k]:
             r = kept_by[k]
             a = k
-            while k + 1 <= n and kept_by[k + 1] == r:
+            # a long pause inside a kept range ends the unit: the cutter shortens it
+            while k + 1 <= n and kept_by[k + 1] == r and tokens[k][1] - tokens[k - 1][2] <= split_gap:
                 k += 1
             gid = keep[r - 1][2] or (take_of.get(a, (None,))[0])
             units.append({"from": a, "to": k, "keep": True, "reason": "", "group": gid or None,
@@ -319,9 +322,20 @@ def build(tokens: list, keep: list, groups: list, removed: list, fixes: list,
                           "end": tokens[b - 1][2], "text": _text(tokens, a, b), "active": active})
         out_groups.append({"id": g["id"], "thought": g["thought"], "reason": g["reason"],
                            "takes": takes, "chosen": chosen, "assembled": len(chosen) > 1})
+    # the same misrecognition elsewhere gets the same fix (the model may name one occurrence)
+    spans = {}
+    for a, b, text in fixes:
+        wrong = [_norm(tokens[k - 1][0]) for k in range(a, b + 1)]
+        if _norm(" ".join(wrong)) == _norm(text):
+            continue
+        m = len(wrong)
+        for s_ in range(1, n - m + 2):
+            if [_norm(tokens[k - 1][0]) for k in range(s_, s_ + m)] == wrong:
+                spans.setdefault((s_, s_ + m - 1), text)
     out_fixes = [{"from": a, "to": b, "start": tokens[a - 1][1], "end": tokens[b - 1][2],
                   "wrong": _text(tokens, a, b), "right": text}
-                 for a, b, text in fixes if _norm(_text(tokens, a, b)) != _norm(text)]
+                 for (a, b), text in sorted(spans.items())
+                 if not any(a2 <= a and b <= b2 and (a2, b2) != (a, b) for a2, b2 in spans)]
     return {"units": units, "groups": out_groups, "fixes": out_fixes}
 
 

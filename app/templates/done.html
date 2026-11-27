@@ -26,7 +26,7 @@
           {%- for x in plan.out %}<div class="seg {{ x.kind }}" data-w="{{ x.pct }}"{% if x.title %} title="{{ x.title }}"{% endif %}>{% if x.label %}{{ x.label }}{% endif %}</div>{% endfor -%}
           {%- if plan.rest > 0 %}<div class="seg rest" data-w="{{ plan.rest }}"></div>{% endif -%}
         </div></div>
-        {% if plan.cuts or plan.memes %}
+        {% if plan.cuts or plan.memes or plan.groups %}
         <details class="plan-why">
           <summary>Что вырезали и почему{% if plan.memes %} · где мемы{% endif %}{% if plan.mode %} · решал: {{ plan.mode }}{% endif %}</summary>
           <p class="plan-note">Время — по исходнику (как на дорожке «Исходник»), а не по готовому ролику.</p>
@@ -34,6 +34,18 @@
             {% for c in plan.cuts %}<li><span class="mono">{{ c.a|tc1 }}–{{ c.b|tc1 }}</span> вырезано: {{ c.why }}</li>{% endfor %}
             {% for m in plan.memes %}<li><span class="mono">{{ m.at|tc1 }}</span> мем «{{ m.title }}» после «{{ m.phrase }}» — {{ m.reason }}</li>{% endfor %}
           </ul>
+          {% if plan.groups %}
+          <p class="plan-note">Дубли: попытки одной мысли и какая осталась.</p>
+          <ul>
+            {% for g in plan.groups %}<li><span class="mono">{{ g.at|tc1 }}</span> «{{ g.thought }}» — {{ g.takes }}, {{ g.took }}{% if g.reason %}: {{ g.reason }}{% endif %}</li>{% endfor %}
+          </ul>
+          {% endif %}
+          {% if plan.fixes %}
+          <p class="plan-note">Исправлено в субтитрах:</p>
+          <ul>
+            {% for f in plan.fixes %}<li>«{{ f.was }}» → «{{ f.now }}»</li>{% endfor %}
+          </ul>
+          {% endif %}
         </details>
         {% endif %}
       </div>

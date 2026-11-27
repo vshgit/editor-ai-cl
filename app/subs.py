@@ -23,6 +23,33 @@ def clean_words(words: list) -> list:
     return out
 
 
+def apply_fixes(words: list, fixes: list | None) -> tuple[list, list]:
+    """Names the LLM fixed by context ("Золотой Апельсин" -> "Заводной апельсин"): only the text
+    of the subtitles changes, the times (and so the cuts) stay. Returns (words, applied)."""
+    words = [list(w) for w in words]
+    applied = []
+    for f in fixes or []:
+        idx = [i for i, (_, a, b) in enumerate(words)
+               if f["start"] - 0.05 <= (a + b) / 2 <= f["end"] + 0.05]
+        if not idx:
+            continue
+        old = [words[i] for i in idx]
+        new = f["right"].split()
+        tail = re.search(r"[.,!?…:;»\"]*$", old[-1][0]).group(0)
+        if old[0][0][:1].isupper() and new[0][:1].islower():
+            new[0] = new[0][:1].upper() + new[0][1:]
+        a, b = old[0][1], old[-1][2]
+        if len(new) == len(old):
+            repl = [[t, w[1], w[2]] for t, w in zip(new, old)]
+        else:   # spread the new words over the same time
+            step = (b - a) / len(new)
+            repl = [[t, round(a + k * step, 3), round(a + (k + 1) * step, 3)] for k, t in enumerate(new)]
+        repl[-1][0] = repl[-1][0].rstrip(".,!?…:;") + tail
+        words[idx[0]:idx[-1] + 1] = repl
+        applied.append({"was": " ".join(w[0] for w in old), "now": " ".join(w[0] for w in repl)})
+    return words, applied
+
+
 def events(words: list, pieces: list, inserts: list) -> list[dict]:
     """Map words to the result timeline; drop words that were cut; group 2-4 words."""
     mapped = []
@@ -50,7 +77,8 @@ def events(words: list, pieces: list, inserts: list) -> list[dict]:
     for i, e in enumerate(evs):
         nxt = evs[i + 1]["start"] if i + 1 < len(evs) else e["end"] + 1.0
         e["end"] = min(max(e["end"] + 0.15, e["start"] + 0.7), nxt - 0.02)
-        e["text"] = re.sub(r"[,;:]$", "", e["text"])
+        # no period at the end of a card (a period between sentences inside it stays, "..." too)
+        e["text"] = re.sub(r"(?<!\.)\.$|[,;:]$", "", e["text"])
     return [e for e in evs if e["end"] > e["start"]]
 
 
