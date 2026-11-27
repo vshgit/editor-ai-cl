@@ -40,10 +40,79 @@ def title_from_filename(name: str) -> str:
 # --- uploads ---------------------------------------------------------------------------
 
 def register_upload(upload_id: str, owner_id: int, filename: str, size: int,
-                    duration: float | None) -> None:
+                    duration: float | None, fingerprint: str | None = None) -> None:
     with tx() as c:
-        c.execute("INSERT INTO uploads (id, owner_id, filename, declared_size, declared_duration) "
-                  "VALUES (%s, %s, %s, %s, %s)", (upload_id, owner_id, filename, size, duration))
+        c.execute("INSERT INTO uploads (id, owner_id, filename, declared_size, declared_duration, "
+                  "fingerprint) VALUES (%s, %s, %s, %s, %s, %s)",
+                  (upload_id, owner_id, filename, size, duration, fingerprint))
+
+
+def upload_progress(upload_id: str) -> tuple[int, bool]:
+    """Bytes on the server (size of tusd's data file) and whether it grew in the last 30 s."""
+    p = get_settings().uploads_dir / upload_id
+    try:
+        st = p.stat()
+    except FileNotFoundError:
+        return 0, False
+    import time
+    return st.st_size, time.time() - st.st_mtime < 30
+
+
+def lookup(owner_id: int, fingerprint: str) -> dict:
+    """«Тот же файл ещё раз»: an unfinished upload -> resume it; a draft -> open it;
+    a file that was already edited (or nothing) -> a new upload."""
+    with tx() as c:
+        up = c.execute(
+            "SELECT * FROM uploads WHERE owner_id = %s AND fingerprint = %s AND status = 'uploading' "
+            "AND created_at > now() - make_interval(hours => %s) ORDER BY created_at DESC LIMIT 1",
+            (owner_id, fingerprint, get_settings().unfinished_upload_ttl_hours)).fetchone()
+        draft = c.execute(
+            "SELECT j.id FROM jobs j JOIN uploads u ON u.id = j.upload_id WHERE j.owner_id = %s "
+            "AND u.fingerprint = %s AND j.status = 'uploaded' ORDER BY j.created_at DESC LIMIT 1",
+            (owner_id, fingerprint)).fetchone()
+    if draft:
+        return {"state": "draft", "job_id": str(draft["id"])}
+    if up:
+        done, active = upload_progress(up["id"])
+        return {"state": "uploading", "upload_id": up["id"], "url": f"/files/{up['id']}",
+                "offset": done, "size": up["declared_size"], "active": active}
+    return {"state": "none"}
+
+
+def discard(owner_id: int, upload_id: str | None = None, job_id=None) -> bool:
+    """«Заменить файл»: remove an unfinished upload or a draft (no reserve exists for it)."""
+    with tx() as c:
+        if job_id:
+            j = c.execute("SELECT * FROM jobs WHERE id = %s AND owner_id = %s FOR UPDATE",
+                          (str(job_id), owner_id)).fetchone()
+            if j is None or j["status"] not in ("uploaded", "rejected"):
+                return False
+            c.execute("UPDATE jobs SET status = 'discarded', src_path = NULL WHERE id = %s", (j["id"],))
+            c.execute("UPDATE uploads SET status = 'discarded' WHERE id = %s", (j["upload_id"],))
+            path = j["src_path"] or str(get_settings().uploads_dir / j["upload_id"])
+        else:
+            up = c.execute("SELECT * FROM uploads WHERE id = %s AND owner_id = %s FOR UPDATE",
+                           (upload_id, owner_id)).fetchone()
+            if up is None or up["status"] != "uploading":
+                return False
+            c.execute("UPDATE uploads SET status = 'discarded' WHERE id = %s", (upload_id,))
+            path = str(get_settings().uploads_dir / upload_id)
+    remove_source(path)
+    return True
+
+
+def unfinished_uploads(owner_id: int) -> list[dict]:
+    with tx() as c:
+        rows = c.execute(
+            "SELECT * FROM uploads WHERE owner_id = %s AND status = 'uploading' "
+            "AND created_at > now() - make_interval(hours => %s) ORDER BY created_at DESC",
+            (owner_id, get_settings().unfinished_upload_ttl_hours)).fetchall()
+    out = []
+    for u in rows:
+        done, active = upload_progress(u["id"])
+        out.append({**u, "offset": done, "active": active,
+                    "pct": int(100 * done / u["declared_size"]) if u["declared_size"] else 0})
+    return out
 
 
 def upload_owner(upload_id: str) -> int | None:
@@ -96,7 +165,8 @@ def recover_finished(upload_id: str, owner_id: int) -> bool:
         info = json.loads(info_path.read_text())
     except (FileNotFoundError, ValueError):
         return False
-    if info.get("Size") is None or info.get("Offset") != info.get("Size"):
+    done, _ = upload_progress(upload_id)  # the data file size is the real offset
+    if info.get("Size") is None or done != info.get("Size"):
         return False
     path = (info.get("Storage") or {}).get("Path") or str(get_settings().uploads_dir / upload_id)
     finish_upload(upload_id, path, int(info["Size"]))
@@ -160,7 +230,7 @@ def queue_position(job: dict) -> int | None:
 
 def list_for(owner_id: int, limit: int = 100) -> list[dict]:
     with tx() as c:
-        return c.execute("SELECT * FROM jobs WHERE owner_id = %s AND status <> 'rejected' "
+        return c.execute("SELECT * FROM jobs WHERE owner_id = %s AND status NOT IN ('rejected', 'discarded') "
                          "ORDER BY created_at DESC LIMIT %s", (owner_id, limit)).fetchall()
 
 
@@ -202,13 +272,10 @@ def save_stage(job_id, stage: str, result: dict) -> None:
                   "ON CONFLICT (job_id, stage) DO NOTHING", (str(job_id), stage, Jsonb(result)))
 
 
-def mark_prepared(job_id) -> None:
-    with tx() as c:
-        c.execute("UPDATE jobs SET src_path = NULL WHERE id = %s", (str(job_id),))
-
-
-def complete(job: dict, worker_id: str, result: dict) -> bool:
+def complete(job: dict, worker_id: str, result: dict, ctx=None) -> bool:
     s = get_settings()
+    subs_path = str(ctx.result_subs) if ctx is not None and ctx.result_subs.exists() else None
+    srt_path = str(ctx.srt) if ctx is not None and ctx.srt.exists() else None
     with tx() as c:
         j = c.execute("SELECT * FROM jobs WHERE id = %s FOR UPDATE", (job["id"],)).fetchone()
         if j["status"] != "processing" or j["locked_by"] != worker_id:
@@ -217,9 +284,15 @@ def complete(job: dict, worker_id: str, result: dict) -> bool:
         c.execute(
             "UPDATE jobs SET status = 'done', stage = 'done', finished_at = now(), "
             "expires_at = now() + make_interval(days => %s), result_path = %s, result_bytes = %s, "
-            "result_duration = %s, locked_by = NULL, error = NULL WHERE id = %s",
+            "result_duration = %s, result_subs_path = %s, result_srt_path = %s, src_path = NULL, "
+            "locked_by = NULL, error = NULL WHERE id = %s",
             (s.result_ttl_days, str(job_dir(j["id"]) / "result.mp4"), result.get("bytes"),
-             result.get("duration"), j["id"]))
+             result.get("duration"), subs_path, srt_path, j["id"]))
+    # the source is kept until the render (one pass from the source), then removed
+    remove_source(j["src_path"])
+    if ctx is not None:
+        for tmp in ("audio16k.wav", "render.graph.txt"):
+            (ctx.dir / tmp).unlink(missing_ok=True)
     return True
 
 

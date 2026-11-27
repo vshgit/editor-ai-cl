@@ -1,19 +1,23 @@
-"""Processing stages.
+"""Processing stages (TASK-03: real stages instead of the TASK-02 stubs).
 
-A stage is a small object with `run(ctx) -> dict`. The worker runs the planned stages in
-order, stores each result in `job_stages` and never runs a finished stage again — so a
-restart continues from the last finished stage. TASK-03 replaces the stubs below with real
-stages without touching the queue or the ledger.
+A stage is an object with `run(ctx) -> dict`. The worker runs the planned stages in order,
+stores each result in `job_stages` and never runs a finished stage again — a restart
+continues from the last finished stage. Stages use only `ctx` (no database), so the same
+pipeline runs from the site and from the `process` command.
+
+Sound first: "prepare" only probes the source and extracts 16 kHz audio (no video decode);
+ASR, takes and memes work on the sound; the video is decoded once, in the final render,
+straight from the source and only for the kept pieces (TASK-03 measurement).
 """
 
 from __future__ import annotations
 
-import os
-import time
+import json
+import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import media
+from . import color, edit, media, memes, render, subs
 from .settings import get_settings
 
 OPTIONS = ("dupes", "subs", "color", "memes")
@@ -31,18 +35,41 @@ class Context:
     job: dict
     dir: Path
     results: dict = field(default_factory=dict)   # stage name -> stored result
+    use_llm: bool = True
+
+    def file(self, name: str) -> Path:
+        return self.dir / name
 
     @property
-    def work(self) -> Path:
-        return self.dir / "work.mp4"
+    def src(self) -> Path:
+        return Path(self.job["src_path"])
+
+    @property
+    def options(self) -> dict:
+        return self.job.get("options") or {}
 
     @property
     def wav(self) -> Path:
         return self.dir / "audio16k.wav"
 
     @property
-    def result(self) -> Path:
+    def result(self) -> Path:          # clean MP4 (or the only MP4 when subtitles are off)
         return self.dir / "result.mp4"
+
+    @property
+    def result_subs(self) -> Path:
+        return self.dir / "result-subs.mp4"
+
+    @property
+    def srt(self) -> Path:
+        return self.dir / "result.srt"
+
+    def words(self, kind: str = "verbatim") -> list:
+        p = self.file(f"asr_{kind}.json")
+        return json.loads(p.read_text())["words"] if p.exists() else []
+
+    def source_info(self) -> dict:
+        return self.results["prepare"]["source"]
 
 
 class Stage:
@@ -62,63 +89,121 @@ class Prepare(Stage):
     name, title, live = "prepare", "Подготовка видео", "Отсматриваем материал"
 
     def run(self, ctx):
-        src = Path(ctx.job["src_path"]) if ctx.job["src_path"] else None
-        if not ctx.work.exists():
-            if not src or not src.exists():
-                raise RuntimeError("source file is missing")
-            res = media.prepare(src, ctx.work, ctx.wav)
-        else:  # crashed after ffmpeg but before the result was stored
-            d = media.describe(ctx.work, with_vfr=False)
-            res = {"mode": "unknown", "width": d["width"], "height": d["height"],
-                   "fps": round(d["fps"], 3), "duration": d["duration"],
-                   "has_audio": ctx.wav.exists()}
-        return res
+        src = ctx.src
+        if not src.exists():
+            raise RuntimeError("source file is missing")
+        d = media.describe(src)
+        if d["has_audio"] and not ctx.wav.exists():
+            tmp = ctx.wav.with_suffix(".part.wav")
+            # audio only: -vn, the video is not decoded
+            subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(src),
+                            "-vn", "-map", "0:a:0", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le",
+                            str(tmp)], check=True, capture_output=True)
+            tmp.replace(ctx.wav)
+        chain, w, h = render.norm_chain(d)
+        return {"source": d, "out_width": w, "out_height": h, "heavy": bool(media.needs_reencode(d))}
 
 
-class Stub(Stage):
-    """Placeholder: the stage passes and changes nothing (honest 'без изменений')."""
-
-    def run(self, ctx):
-        delay = get_settings().stub_stage_delay_sec
-        if delay:
-            time.sleep(delay)
-        return {"changed": False, "summary": "без изменений", "stub": True}
-
-
-class ASR(Stub):
+class ASR(Stage):
     name, title, live, needs = "asr", "Распознавание речи", "Расшифровываем реплики", \
         ("dupes", "subs", "memes")
 
+    def run(self, ctx):
+        from . import asr  # torch / gigaam only in the worker
+        s = get_settings()
+        out = {}
+        if not ctx.source_info()["has_audio"]:
+            for kind in ("verbatim", "clean"):
+                ctx.file(f"asr_{kind}.json").write_text(json.dumps({"words": [], "segments": []}))
+            return {"words": 0, "note": "в ролике нет звука"}
+        todo = [("verbatim", s.asr_model)]
+        if ctx.options.get("subs"):
+            todo.append(("clean", s.asr_subs_model))
+        for kind, model in todo:
+            path = ctx.file(f"asr_{kind}.json")
+            if not path.exists():
+                r = asr.transcribe(ctx.wav, model)
+                tmp = path.with_suffix(".part")
+                tmp.write_text(json.dumps(r, ensure_ascii=False))
+                tmp.replace(path)
+            r = json.loads(path.read_text())
+            out[kind] = {"model": r.get("model"), "words": len(r["words"]),
+                         "asr_s": r.get("asr_s"), "load_s": r.get("load_s")}
+        return out
 
-class Dupes(Stub):
+
+class Dupes(Stage):
     name, title, live, needs = "dupes", "Дубли и паузы", "Выбираем лучший дубль", ("dupes",)
 
+    def run(self, ctx):
+        return edit.plan(ctx.words(), ctx.source_info()["duration"], True, use_llm=ctx.use_llm)
 
-class Memes(Stub):
+
+def base_plan(ctx: Context) -> tuple[list, list]:
+    """(pieces, phrases): from the takes stage, or the whole video when it is off."""
+    d = ctx.results.get("dupes")
+    if d and d.get("pieces"):
+        return d["pieces"], d.get("phrases") or []
+    phrases = edit.phrases_from(ctx.words()) if ctx.words() else []
+    for p in phrases:
+        p["keep"] = True
+    return [[0.0, ctx.source_info()["duration"]]], phrases
+
+
+def layout(ctx: Context) -> tuple[list, list]:
+    """Final (pieces, inserts) after the memes are placed."""
+    pieces, _ = base_plan(ctx)
+    ins = (ctx.results.get("memes") or {}).get("inserts") or []
+    return memes.split_for_inserts(pieces, ins)
+
+
+class Memes(Stage):
     name, title, live, needs = "memes", "Подбор мемов", "Подбираем мемы", ("memes",)
 
+    def run(self, ctx):
+        pieces, phrases = base_plan(ctx)
+        return memes.pick(phrases, pieces, ctx.words(), use_llm=ctx.use_llm)
 
-class Color(Stub):
+
+class Color(Stage):
     name, title, live, needs = "color", "Цветокоррекция", "Колорист за работой", ("color",)
 
+    def run(self, ctx):
+        pieces, _ = base_plan(ctx)
+        chain, _, _ = render.norm_chain(ctx.source_info())
+        return color.analyse(ctx.src, pieces, chain)
 
-class Subs(Stub):
+
+class Subs(Stage):
     name, title, live, needs = "subs", "Субтитры", "Пишем субтитры", ("subs",)
+
+    def run(self, ctx):
+        pieces, inserts = layout(ctx)
+        words = ctx.words("clean") or ctx.words()
+        evs = subs.events(words, pieces, [(i["after"], i["duration"]) for i in inserts])
+        p = ctx.results["prepare"]
+        subs.write_ass(evs, ctx.file("subs.ass"), p["out_width"], p["out_height"])
+        subs.write_srt(evs, ctx.srt)
+        return {"events": len(evs), "summary": "готовы" if evs else "речи нет — субтитров нет"}
 
 
 class Render(Stage):
     name, title, live = "render", "Рендер", "Финальная склейка"
 
     def run(self, ctx):
-        delay = get_settings().stub_stage_delay_sec
-        if delay:
-            time.sleep(delay)
-        return media.render_copy(ctx.work, ctx.result)
+        pieces, inserts = layout(ctx)
+        cf = (ctx.results.get("color") or {}).get("filter", "")
+        with_subs = bool(ctx.options.get("subs")) and ctx.file("subs.ass").exists()
+        info = render.render(ctx.src, ctx.source_info(), pieces, inserts, cf,
+                             ctx.file("subs.ass") if with_subs else None,
+                             ctx.result_subs if with_subs else None, ctx.result)
+        r = media.describe(ctx.result, with_vfr=False)
+        return {**info, "duration": r["duration"], "bytes": ctx.result.stat().st_size,
+                "subs_file": with_subs, "fps": round(r["fps"], 3)}
 
 
 STAGES: list[Stage] = [Prepare(), ASR(), Dupes(), Memes(), Color(), Subs(), Render()]
 BY_NAME = {s.name: s for s in STAGES}
-# which stage reports what for each option on the "done" screen
 OPTION_STAGE = {"dupes": "dupes", "subs": "subs", "color": "color", "memes": "memes"}
 
 
@@ -130,15 +215,18 @@ def plan(options: dict) -> list[str]:
     return [s.name for s in STAGES if s.enabled(options)]
 
 
-def after_prepare(ctx: Context) -> None:
-    """ARCHITECTURE: the original is deleted after a successful preparation."""
-    src = ctx.job.get("src_path")
-    if src:
-        for p in (Path(src), Path(src + ".info")):
-            try:
-                os.remove(p)
-            except FileNotFoundError:
-                pass
+def run_all(ctx: Context, stages: list[str], on_stage=None, on_done=None) -> dict:
+    """Run planned stages, skipping finished ones; callbacks persist progress (worker)."""
+    for name in stages:
+        if name in ctx.results:
+            continue
+        if on_stage:
+            on_stage(name)
+        result = BY_NAME[name].run(ctx)
+        ctx.results[name] = result
+        if on_done:
+            on_done(name, result)
+    return ctx.results
 
 
 def stage_view(stages: list[str], current: str | None, status: str, position: int | None):

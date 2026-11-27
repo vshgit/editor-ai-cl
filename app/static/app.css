@@ -510,3 +510,28 @@ h1.h1-big { margin: 8px 0 0; font-family: var(--head); font-weight: 500; font-si
 .login-card .card-in form { padding: 0; }
 .cred > .minw0 { flex: 1; }
 .note[hidden], .m-note > div[hidden] { display: none !important; }
+/* done: plan tracks from the real plan */
+.plan-track .seg { flex: none; border-radius: 4px; min-width: 2px; overflow: hidden; white-space: nowrap; }
+.plan-track .seg.keep { background: var(--line-strong); }
+.plan-row:last-of-type .plan-track .seg.keep, .plan-track .seg.keep.out { background: var(--accent); }
+.plan-track .seg.cut { background: repeating-linear-gradient(-45deg, #2A2A30 0 5px, #1F1F23 5px 10px); }
+.plan-track .seg.meme { background: var(--accent-hover); color: var(--on-accent); padding: 7px 4px; font-size: 10px; }
+.plan-track .seg.rest { background: transparent; }
+.plan-why { margin-top: 4px; font-family: var(--ui); font-size: 13px; color: var(--text-2); }
+.plan-why summary { cursor: pointer; color: var(--muted); padding: 6px 0; }
+.plan-why ul { margin: 6px 0 0; padding-left: 18px; max-height: 220px; overflow: auto; }
+.plan-why li { margin: 4px 0; line-height: 1.45; }
+.dl-alt { color: var(--text); border: 1px solid var(--line-strong); }
+.dl-alt small { color: var(--muted); }
+.dl-alt:hover { color: var(--text); border-color: var(--muted); }
+.srt-link { font-size: 13px; }
+/* section 7: draft note, confirm dialog, flash */
+.uploaded-note { padding: 0 18px 14px; font-size: 13px; color: var(--muted); }
+.flash { margin: 0 18px 12px; }
+dialog.confirm { background: var(--surface); color: var(--text); border: 1px solid var(--line-strong); border-radius: 18px; padding: 0; max-width: 420px; width: calc(100% - 32px); }
+dialog.confirm::backdrop { background: rgba(0, 0, 0, .6); }
+dialog.confirm form { padding: 24px; display: flex; flex-direction: column; gap: 12px; }
+dialog.confirm h2 { margin: 0; font-family: var(--head); font-weight: 500; font-size: 20px; }
+dialog.confirm p { margin: 0; color: var(--text-2); font-size: 15px; line-height: 1.5; }
+.confirm-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+.confirm-actions .btn-ghost { font-size: 15px; padding: 14px 18px; border-radius: 12px; }

@@ -36,6 +36,7 @@
     b.addEventListener("click", function () {
       b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") === "true" ? "false" : "true");
       try { localStorage.setItem(OPT_KEY, JSON.stringify(options())); } catch (e) { /* ignore */ }
+      renderSide();
     });
   });
 
@@ -56,11 +57,13 @@
     $("[data-tc]").textContent = st.duration ? A.fmtTc(st.duration, true) : "--:--:--";
     var short = cost != null && cost > available;
     $("[data-topup-link]").hidden = !short || st.mode === "error";
-    var ready = st.mode === "uploaded" && st.jobId && !short;
+    var noOpts = !Object.values(options()).some(Boolean);
+    var ready = st.mode === "uploaded" && st.jobId && !short && !noOpts;
     start.hidden = !ready;
     wait.hidden = ready;
     var pct = Math.floor(st.pct) + "%";
     wait.textContent = st.mode === "error" ? (st.errorWait || "Сначала загрузите исходник") :
+      st.mode === "uploaded" && noOpts ? "Выберите хотя бы одну опцию" :
       short ? "Не хватает секунд" :
       st.mode === "transfer" && st.checking ? "Проверяем файл…" :
       st.mode === "transfer" ? (st.paused ? "Загрузка на паузе · " + pct : "Дождитесь загрузки · " + pct) :
@@ -151,7 +154,31 @@
         "Пополните баланс или выберите ролик короче.", { topup: true, wait: "Не хватает секунд" });
       return;
     }
-    startUpload();
+    var fp = fingerprint(file);
+    try {
+      var found = await A.api("GET", "/api/uploads-lookup?fp=" + encodeURIComponent(fp));
+      if (found.state === "draft") {  // «Этот ролик уже загружен — открыли его»
+        location.href = "/videos/" + found.job_id + "?already=1";
+        return;
+      }
+      startUpload(found.state === "uploading" ? found.url : null);
+    } catch (e) {
+      if (e.message === "auth") return;
+      startUpload(null);
+    }
+  }
+
+  function fingerprint(file) {  // the same parts tus uses: name, size, modification time
+    return [file.name, file.size, file.lastModified].join("|");
+  }
+
+  function clientLog(event, status, message) {
+    try {
+      fetch("/api/client-log", { method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ upload_id: st.uploadId || (st.upload && st.upload.url ? st.upload.url.split("/").pop() : ""),
+                               event: event, status: status, message: String(message || "").slice(0, 300) }) });
+    } catch (e) { /* ignore */ }
   }
 
   /* ---------- tus upload ---------- */
@@ -177,9 +204,9 @@
     }
   };
 
-  function startUpload() {
+  function startUpload(resumeUrl) {
     var file = st.file;
-    var meta = { filename: file.name, filetype: file.type || "" };
+    var meta = { filename: file.name, filetype: file.type || "", fp: fingerprint(file) };
     if (st.duration) meta.duration = String(Math.round(st.duration * 1000) / 1000);
     var up = new tus.Upload(file, {
       endpoint: "/files/",
@@ -190,6 +217,7 @@
       removeFingerprintOnSuccess: true,
       onShouldRetry: function (err) {
         var s = err.originalResponse ? err.originalResponse.getStatus() : 0;
+        clientLog("retry", s, err.message);
         if (s === 401 || s === 403) { A.toLogin(); return false; }
         if (s >= 400 && s < 500 && s !== 409 && s !== 423 && s !== 429) return false;
         st.paused = true; renderTransfer();
@@ -204,6 +232,7 @@
       onError: function (err) {
         var res = err.originalResponse;
         var s = res ? res.getStatus() : 0;
+        clientLog("error", s, err.message);
         if (s >= 400 && s < 500) {
           var b = {};
           try { b = JSON.parse(res.getBody()); } catch (e) { b = {}; }
@@ -223,11 +252,12 @@
         pollCheck();
       }
     });
+    if (resumeUrl) up.options.uploadUrl = resumeUrl;  // found on the server by the fingerprint
     st.upload = up;
     show("transfer");
     renderTransfer();
     up.findPreviousUploads().then(function (prev) {
-      if (prev.length) up.resumeFromPreviousUpload(prev[0]);
+      if (!resumeUrl && prev.length) up.resumeFromPreviousUpload(prev[0]);
       up.start();
     });
   }
@@ -301,10 +331,30 @@
     zone.addEventListener(ev, function (e) { e.preventDefault(); zone.classList.remove("dragover"); });
   });
   zone.addEventListener("drop", function (e) { if (e.dataTransfer.files.length) pick(e.dataTransfer.files[0]); });
-  $("[data-cancel]").addEventListener("click", function () {
-    if (st.upload) st.upload.abort(true).catch(function () {});
+  var dlg = document.querySelector("[data-confirm]");
+  function confirmReset(text) {
+    return new Promise(function (resolve) {
+      if (!dlg || typeof dlg.showModal !== "function") { resolve(window.confirm(text)); return; }
+      dlg.querySelector("[data-confirm-text]").textContent = text;
+      dlg.returnValue = "";
+      dlg.addEventListener("close", function h() { dlg.removeEventListener("close", h); resolve(dlg.returnValue === "ok"); });
+      dlg.showModal();
+    });
+  }
+  async function resetAll() {
+    var upId = st.upload && st.upload.url ? st.upload.url.split("/").pop() : st.uploadId;
+    if (st.upload) { try { await st.upload.abort(true); } catch (e) { /* ignore */ } }
+    try {
+      if (st.jobId) await A.api("POST", "/api/jobs/" + st.jobId + "/discard");
+      else if (upId) await A.api("POST", "/api/uploads/" + upId + "/discard");
+    } catch (e) { /* a draft that is already gone is fine */ }
     st = { mode: "empty", pct: 0, sent: 0 };
+    input.value = "";
+    history.replaceState(null, "", "/new");
     show("empty");
+  }
+  $("[data-cancel]").addEventListener("click", async function () {
+    if (await confirmReset("Загрузка остановится, загруженное удалится.")) resetAll();
   });
   $("[data-resume]").addEventListener("click", function () {
     if (!st.upload) return;
@@ -314,10 +364,8 @@
     if (st.upload && st.paused) { st.upload.abort().then(function () { st.upload.start(); }); }
   });
   window.addEventListener("offline", function () { if (st.mode === "transfer" && !st.checking) { st.paused = true; renderTransfer(); } });
-  $("[data-replace]").addEventListener("click", function () {
-    st = { mode: "empty", pct: 0, sent: 0 };
-    history.replaceState(null, "", "/new");
-    show("empty");
+  $("[data-replace]").addEventListener("click", async function () {
+    if (await confirmReset("Загруженный файл будет удалён.")) resetAll();
   });
   $("[data-start]").addEventListener("click", async function () {
     var btn = this, err = $("[data-start-error]");
@@ -349,6 +397,12 @@
     showError(rr[0] || "Не удалось прочитать видео", rr.slice(1).join(" "), NOT_SENT, { wait: "Выберите другой файл" });
   } else {
     show("empty");
-    showLeftover();
+    if (!root.querySelector("[data-resume-server]")) showLeftover();
+  }
+  if (/[?&]already=1/.test(location.search)) {
+    var fl = $("[data-flash]");
+    fl.textContent = "Этот ролик уже загружен — открыли его.";
+    fl.hidden = false;
+    history.replaceState(null, "", location.pathname);
   }
 })();

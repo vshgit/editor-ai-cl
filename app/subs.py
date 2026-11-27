@@ -1,0 +1,99 @@
+"""Subtitles from the clean transcript (v3_e2e_rnnt) on the final timeline (after cuts and
+inserted memes): 2-4 words on screen, large, inside the safe zone of a vertical video.
+Writes an ASS layer for the burned-in render and an .srt next to the result."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+from .edit import FILLERS, map_time, norm
+
+MAX_WORDS = 4
+MAX_CHARS = 22
+GAP_BREAK = 0.5
+
+
+def clean_words(words: list) -> list:
+    out = []
+    for text, a, b in words:
+        if norm(text).strip("-") in FILLERS or not norm(text):
+            continue
+        out.append([text, a, b])
+    return out
+
+
+def events(words: list, pieces: list, inserts: list) -> list[dict]:
+    """Map words to the result timeline; drop words that were cut; group 2-4 words."""
+    mapped = []
+    for text, a, b in clean_words(words):
+        ma, mb = map_time(a, pieces, inserts), map_time(b, pieces, inserts)
+        if ma is None or mb is None or mb - ma > 3 or mb < ma:
+            continue  # the word (or part of it) was cut
+        mapped.append([text, ma, mb])
+    evs, cur = [], []
+
+    def flush():
+        if cur:
+            evs.append({"start": cur[0][1], "end": cur[-1][2], "text": " ".join(w[0] for w in cur)})
+            cur.clear()
+
+    for w in mapped:
+        if cur and (len(cur) >= MAX_WORDS or w[1] - cur[-1][2] > GAP_BREAK
+                    or len(" ".join(x[0] for x in cur + [w])) > MAX_CHARS):
+            flush()
+        cur.append(w)
+        if re.search(r"[.!?…]$", w[0]) or (re.search(r"[,:;]$", w[0]) and len(cur) >= 2):
+            flush()
+    flush()
+    # readable timing: at least 0.7 s on screen, never overlapping the next event
+    for i, e in enumerate(evs):
+        nxt = evs[i + 1]["start"] if i + 1 < len(evs) else e["end"] + 1.0
+        e["end"] = min(max(e["end"] + 0.15, e["start"] + 0.7), nxt - 0.02)
+        e["text"] = re.sub(r"[,;:]$", "", e["text"])
+    return [e for e in evs if e["end"] > e["start"]]
+
+
+def _ass_time(t: float) -> str:
+    h, rem = divmod(max(0.0, t), 3600)
+    m, s = divmod(rem, 60)
+    return f"{int(h)}:{int(m):02d}:{s:05.2f}"
+
+
+def _srt_time(t: float) -> str:
+    ms = int(round(max(0.0, t) * 1000))
+    h, ms = divmod(ms, 3600000)
+    m, ms = divmod(ms, 60000)
+    s, ms = divmod(ms, 1000)
+    return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
+
+
+def write_ass(evs: list[dict], path: Path, w: int, h: int) -> None:
+    vertical = h > w
+    size = round((0.067 if vertical else 0.06) * min(w, h))     # 72 px at 1080 wide
+    margin_v = round(h * (0.25 if vertical else 0.09))          # above the platform UI
+    margin_lr = round(w * 0.08)
+    outline = max(3, round(size / 14))
+    head = f"""[Script Info]
+ScriptType: v4.00+
+PlayResX: {w}
+PlayResY: {h}
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Main,DejaVu Sans,{size},&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,{outline},2,2,{margin_lr},{margin_lr},{margin_v},1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+"""
+    lines = [f"Dialogue: 0,{_ass_time(e['start'])},{_ass_time(e['end'])},Main,,0,0,0,,"
+             + e["text"].replace("{", "(").replace("}", ")").replace("\n", " ") for e in evs]
+    path.write_text(head + "\n".join(lines) + "\n", encoding="utf-8")
+
+
+def write_srt(evs: list[dict], path: Path) -> None:
+    blocks = [f"{i}\n{_srt_time(e['start'])} --> {_srt_time(e['end'])}\n{e['text']}\n"
+              for i, e in enumerate(evs, 1)]
+    path.write_text("\n".join(blocks), encoding="utf-8")

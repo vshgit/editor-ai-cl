@@ -4,6 +4,9 @@
   python -m app.cli set-password LOGIN [--password ...]
   python -m app.cli reset-balance LOGIN [--seconds 3000]
   python -m app.cli migrate
+  python -m app.cli import-memes [--dir /data/memes]
+  python -m app.cli process FILE --out DIR [--no-dupes] [--no-subs] [--no-color] [--no-memes]
+                                           [--no-llm]
 
 Without --password the password is asked twice and never echoed.
 """
@@ -46,11 +49,31 @@ def main() -> None:
     r.add_argument("login")
     r.add_argument("--seconds", type=int, default=None)
     sub.add_parser("migrate")
+    im = sub.add_parser("import-memes", help="import /data/memes (manifest.json + clips/)")
+    im.add_argument("--dir", default=None)
+    pr = sub.add_parser("process", help="run the pipeline on a file, without the site")
+    pr.add_argument("file")
+    pr.add_argument("--out", required=True)
+    for o in ("dupes", "subs", "color", "memes"):
+        pr.add_argument(f"--no-{o}", action="store_true")
+    pr.add_argument("--no-llm", action="store_true", help="rules only (fallback mode)")
     a = ap.parse_args()
+
+    if a.cmd == "process":
+        return process(a)
 
     migrate()
     if a.cmd == "migrate":
         print("ok")
+    elif a.cmd == "import-memes":
+        from pathlib import Path
+
+        from . import memes
+        try:
+            r = memes.import_library(Path(a.dir) if a.dir else None)
+        except memes.ImportError_ as e:
+            sys.exit(f"Импорт не выполнен:\n{e}")
+        print(f"imported {r['imported']}; deactivated: {', '.join(r['deactivated']) or '-'}")
     elif a.cmd == "create-user":
         roles = ["blogger"]
         login = a.login.strip().lower()
@@ -75,6 +98,48 @@ def main() -> None:
             delta = ledger.reset(conn, row["id"], target)
             now = ledger.available(conn, row["id"])
         print(f"{a.login}: available {now} s (change {delta:+d})")
+
+
+def process(a) -> None:
+    """Same stages as the site, results and the edit plan in --out."""
+    import json
+    import logging
+    import time
+    from pathlib import Path
+
+    from . import media, pipeline
+
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
+    src, out = Path(a.file).resolve(), Path(a.out).resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    try:
+        d = media.check_source(src)
+    except media.MediaError as e:
+        sys.exit(f"{e.title}. {e.hint}")
+    opts = {o: not getattr(a, f"no_{o}") for o in ("dupes", "subs", "color", "memes")}
+    if opts["memes"]:
+        migrate()  # the meme library lives in the database
+    job = {"id": "cli", "src_path": str(src), "options": opts, "duration_s": d["duration"]}
+    ctx = pipeline.Context(job=job, dir=out, use_llm=not a.no_llm)
+    stages = pipeline.plan(opts)
+    times = {}
+    t0 = time.perf_counter()
+
+    def on_stage(name):
+        times[name] = time.perf_counter()
+        print(f"→ {pipeline.BY_NAME[name].title}", flush=True)
+
+    def on_done(name, result):
+        times[name] = round(time.perf_counter() - times[name], 1)
+        (out / "stages.json").write_text(json.dumps(ctx.results, ensure_ascii=False, indent=1))
+
+    pipeline.run_all(ctx, stages, on_stage, on_done)
+    summary = {"source": str(src), "options": opts, "stage_seconds": times,
+               "total_seconds": round(time.perf_counter() - t0, 1),
+               "outputs": [str(p) for p in (ctx.result_subs, ctx.result, ctx.srt) if p.exists()]}
+    (out / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1))
+    (out / "audio16k.wav").unlink(missing_ok=True)
+    print(json.dumps(summary, ensure_ascii=False, indent=1))
 
 
 if __name__ == "__main__":

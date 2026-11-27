@@ -19,8 +19,22 @@
       </div>
       <div class="plan" aria-label="Монтажный план">
         <div class="kv label"><span>МОНТАЖНЫЙ ПЛАН</span><span>просмотр</span></div>
-        <div class="plan-row"><span>ИСХОДНИК</span><div class="plan-track"><div class="keep"></div></div></div>
-        <div class="plan-row"><span class="accent">МОНТАЖ</span><div class="plan-track"><div class="out">весь исходник, без вырезок</div></div></div>
+        <div class="plan-row"><span>ИСХОДНИК</span><div class="plan-track">
+          {%- for x in plan.src %}<div class="seg {{ x.kind }}" data-w="{{ x.pct }}"></div>{% endfor -%}
+        </div></div>
+        <div class="plan-row"><span class="accent">МОНТАЖ</span><div class="plan-track">
+          {%- for x in plan.out %}<div class="seg {{ x.kind }}" data-w="{{ x.pct }}">{% if x.label %}{{ x.label }}{% endif %}</div>{% endfor -%}
+          {%- if plan.rest > 0 %}<div class="seg rest" data-w="{{ plan.rest }}"></div>{% endif -%}
+        </div></div>
+        {% if plan.cuts or plan.memes %}
+        <details class="plan-why">
+          <summary>Что вырезали и почему{% if plan.memes %} · где мемы{% endif %}{% if plan.mode %} · решал: {{ plan.mode }}{% endif %}</summary>
+          <ul>
+            {% for c in plan.cuts %}<li><span class="mono">{{ c.a|tc }}–{{ c.b|tc }}</span> вырезано: {{ c.why }}</li>{% endfor %}
+            {% for m in plan.memes %}<li><span class="mono">{{ m.at|tc }}</span> мем «{{ m.title }}» после «{{ m.phrase }}» — {{ m.reason }}</li>{% endfor %}
+          </ul>
+        </details>
+        {% endif %}
       </div>
     </section>
     <aside class="panel" aria-label="Итог">
@@ -38,10 +52,22 @@
         </div>
         <h2 class="d-only">Скачать</h2>
         {% if job.status == 'done' %}
-        <a class="dl dl-main" href="/api/jobs/{{ job.id }}/download" download>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 4v12M6 10l6 6 6-6M4 20h16"/></svg>
-          <span><b>Скачать MP4</b><small>{% if job.subs_on %}хранится до {{ job.expires_at.strftime('%d.%m.%Y') if job.expires_at else '' }}{% else %}субтитры были выключены{% endif %}</small></span>
-        </a>
+          {% if files.subs %}
+          <a class="dl dl-main" href="/api/jobs/{{ job.id }}/download?kind=subs" download>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 4v12M6 10l6 6 6-6M4 20h16"/></svg>
+            <span><b>С субтитрами</b><small>MP4, субтитры вшиты</small></span>
+          </a>
+          <a class="dl dl-alt" href="/api/jobs/{{ job.id }}/download?kind=clean" download data-also="/api/jobs/{{ job.id }}/download?kind=srt">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 4v12M6 10l6 6 6-6M4 20h16"/></svg>
+            <span><b>Без субтитров + .srt</b><small>MP4 и отдельный файл субтитров</small></span>
+          </a>
+          <a class="srt-link" href="/api/jobs/{{ job.id }}/download?kind=srt" download>Только .srt</a>
+          {% else %}
+          <a class="dl dl-main" href="/api/jobs/{{ job.id }}/download" download>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 4v12M6 10l6 6 6-6M4 20h16"/></svg>
+            <span><b>Скачать MP4</b><small>{% if job.subs_on %}хранится до {{ job.expires_at.strftime('%d.%m.%Y') if job.expires_at else '' }}{% else %}субтитры были выключены{% endif %}</small></span>
+          </a>
+          {% endif %}
         {% else %}
         <span class="muted">Файл больше не хранится.</span>
         {% endif %}
@@ -53,3 +79,4 @@
   </div>
 </main>
 {% endblock %}
+{% block scripts %}<script src="/static/done.js?v=1"></script>{% endblock %}

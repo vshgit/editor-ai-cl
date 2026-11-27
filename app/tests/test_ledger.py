@@ -81,7 +81,6 @@ def test_restart_continues_from_last_finished_stage(monkeypatch):
 
     fakes = {n: Fake(n, crash=(n == "dupes")) for n in pipeline.plan({"dupes": True, "subs": True})}
     monkeypatch.setattr(pipeline, "BY_NAME", fakes)
-    monkeypatch.setattr(pipeline, "after_prepare", lambda ctx: None)
 
     job = jobs.claim("w1")
     with pytest.raises(RuntimeError):

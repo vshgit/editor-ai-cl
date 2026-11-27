@@ -36,6 +36,26 @@ class Settings(BaseSettings):
     unfinished_upload_ttl_hours: int = 24
     result_ttl_days: int = 7
 
+    # speech recognition (TASK-01: v3_rnnt verbatim for cutting, e2e for subtitles)
+    gigaam_models_dir: Path = Path("/data/models/gigaam")
+    asr_model: str = "v3_rnnt"
+    asr_subs_model: str = "v3_e2e_rnnt"
+    asr_threads: int = 2
+
+    # LLM judge (Gemini); empty key -> rules only
+    gemini_api_key: str = ""
+    llm_model: str = "gemini-3.8-flash"
+    llm_api_base: str = "https://generativelanguage.googleapis.com/v1beta"
+    llm_timeout_sec: float = 60.0
+    llm_thinking: str = "low"
+    llm_max_output_tokens: int = 4096
+
+    # memes
+    memes_dir: Path = Path("/data/memes")
+    embed_model_dir: Path = Path("/data/models/embed")
+    embed_model: str = "USER-bge-m3"          # folder in embed_model_dir; chosen in TASK-03
+    meme_min_similarity: float = 0.45          # strict threshold before the judge
+
     # accounts and balance
     signup_bonus_seconds: int = 3000
     demo_signups_per_hour_per_ip: int = 50

@@ -11,6 +11,9 @@ x-app: &app
   volumes:
     - ${DATA_DIR:-/data}/uploads:/data/uploads
     - ${DATA_DIR:-/data}/jobs:/data/jobs
+    - ${DATA_DIR:-/data}/models:/data/models:ro      # GigaAM, embeddings (official checkpoints)
+    - ${DATA_DIR:-/data}/memes:/data/memes:ro        # meme library (manifest.json + clips/)
+    - ${DATA_DIR:-/data}/samples:/data/samples:ro    # test videos for the `process` command
   depends_on:
     db:
       condition: service_healthy

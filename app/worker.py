@@ -42,19 +42,16 @@ def run_job(job: dict, worker_id: str) -> None:
 
     t = threading.Thread(target=beat, daemon=True)
     t.start()
+    def on_stage(name):
+        jobs.set_stage(job["id"], name)
+        log.info("job %s: stage %s", job["id"], name)
+
+    def on_done(name, result):
+        jobs.save_stage(job["id"], name, result)
+
     try:
-        for name in job["stages"]:
-            if name in ctx.results:
-                continue  # finished before a restart
-            jobs.set_stage(job["id"], name)
-            log.info("job %s: stage %s", job["id"], name)
-            result = pipeline.BY_NAME[name].run(ctx)
-            jobs.save_stage(job["id"], name, result)
-            ctx.results[name] = result
-            if name == "prepare":
-                pipeline.after_prepare(ctx)
-                jobs.mark_prepared(job["id"])
-        if jobs.complete(job, worker_id, ctx.results.get("render", {})):
+        pipeline.run_all(ctx, job["stages"], on_stage, on_done)  # finished stages are skipped
+        if jobs.complete(job, worker_id, ctx.results.get("render", {}), ctx):
             log.info("job %s: done", job["id"])
     finally:
         beat_stop.set()

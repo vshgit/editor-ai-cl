@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Мои ролики — монтаж-AI{% endblock %}
 {% block body %}
-<main class="main main-wide" id="videos-page" data-poll="{{ 1 if in_work else 0 }}">
+<main class="main main-wide" id="videos-page" data-poll="{{ 1 if in_work or poll_uploads else 0 }}">
   <div class="pagehead">
     <div>
       <div class="label">МОНТАЖНЫЙ ЛИСТ</div>
@@ -16,8 +16,24 @@
     <div class="stat"><div class="muted">В монтажке сейчас</div><div class="mono">{{ in_work }} {{ 'ролик' if in_work % 10 == 1 and in_work % 100 != 11 else ('ролика' if in_work % 10 in (2, 3, 4) and in_work % 100 not in (12, 13, 14) else 'роликов') }}</div></div>
   </div>
 
-  {% if rows %}
+  {% if rows or uploads %}
   <div class="rows">
+    {% for u in uploads %}
+    <div class="row">
+      <div class="thumb" aria-hidden="true"><span>{{ u.declared_duration|tc if u.declared_duration else '--:--' }}</span></div>
+      <div class="row-main">
+        <div class="row-title">{{ u.filename }}</div>
+        <div class="row-meta">загрузка начата {{ u.created_at|day }} · {{ u.offset|mb }} из {{ u.declared_size|mb }}</div>
+        <div class="row-sub-m st-{{ 'processing' if u.active else 'uploaded' }}">{{ 'Загружается' if u.active else 'Загрузка остановлена' }} · {{ u.pct }}%</div>
+      </div>
+      <div class="row-state st-{{ 'processing' if u.active else 'uploaded' }}">
+        <div class="st-name">{{ 'Загружается' if u.active else 'Загрузка остановлена' }} · {{ u.pct }}%</div>
+        <div class="mini"><div data-w="{{ u.pct }}"></div></div>
+        <div class="sub">{{ 'не закрывайте вкладку, где идёт загрузка' if u.active else 'выберите тот же файл — продолжим с места остановки' }}</div>
+      </div>
+      <a class="row-act" href="/new?resume={{ u.id }}">Продолжить</a>
+    </div>
+    {% endfor %}
     {% for r in rows %}
     <div class="row">
       <div class="thumb" aria-hidden="true"><span>{{ (r.result_duration or r.duration)|tc }}</span></div>
@@ -39,7 +55,7 @@
           {%- else %}файл удалён{% endif -%}
         </div>
       </div>
-      {% if r.status == 'done' %}<a class="row-act" href="/videos/{{ r.id }}">Скачать</a>
+      {% if r.status == 'done' %}<a class="row-act" href="/videos/{{ r.id }}">Открыть</a>
       {% elif r.status == 'failed' %}<a class="row-act" href="/new">Загрузить снова</a>
       {% elif r.status == 'uploaded' %}<a class="row-act" href="/videos/{{ r.id }}">Продолжить</a>
       {% elif r.status == 'expired' %}<a class="row-act" href="/new">Новый ролик</a>
@@ -47,7 +63,7 @@
     </div>
     {% endfor %}
   </div>
-  <p class="fine">Видите только свои ролики. Вкладку можно закрыть — монтаж продолжится на сервере.</p>
+  <p class="fine">Видите только свои ролики. Пока файл загружается, не закрывайте вкладку — если закроете, продолжите отсюда, выбрав тот же файл. Когда файл загружен, вкладку можно закрыть: монтаж идёт на сервере.</p>
   {% else %}
   <div class="empty"><p>Здесь появятся ваши ролики.</p><a href="/new">Новый ролик →</a></div>
   {% endif %}

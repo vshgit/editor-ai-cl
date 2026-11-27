@@ -32,6 +32,13 @@
         </button>
         <div class="req">До 15 мин и 3 ГБ · MP4, MOV (H.264, HEVC) · до 4K</div>
       </div>
+      {% if resume %}
+      <div class="resume-hint" data-resume-server data-upload-id="{{ resume.id }}">
+        Загрузка «{{ resume.filename }}» остановлена на {{ resume.pct }}% ({{ resume.offset|mb }} из {{ resume.declared_size|mb }}).
+        Выберите этот же файл — продолжим с места остановки.
+      </div>
+      {% endif %}
+      <div class="msg msg-info flash" data-flash hidden role="status"></div>
       <div class="resume-hint" data-resume-hint hidden>
         Есть незавершённая загрузка «<span data-resume-name></span>» — <span data-resume-done></span> уже на сервере.
         Выберите этот же файл ещё раз — продолжим с места остановки.
@@ -67,7 +74,7 @@
           <div class="bar"><div data-bar></div></div>
           <div class="bar-meta"><span data-bytes></span><span data-eta></span></div>
           <div class="upload-note" data-uploading>
-            <span>Если связь прервётся — продолжим с места остановки. Опции можно выбрать уже сейчас.</span>
+            <span>Не закрывайте вкладку до конца загрузки. Если закроете — продолжите из «Моих роликов», выбрав тот же файл. Опции можно выбрать уже сейчас.</span>
             <button class="btn-ghost" type="button" data-cancel>Отменить</button>
           </div>
           <div class="broken" data-broken hidden role="status">
@@ -86,6 +93,8 @@
             <div class="file-meta"><span data-up-meta></span> · <span class="ok">загружено</span></div>
           </div>
           <button class="btn-ghost" type="button" data-replace>Заменить файл</button>
+        </div>
+        <div class="uploaded-note">Файл загружен — вкладку можно закрыть, черновик останется в «Моих роликах».
         </div>
       </div>
       <input type="file" accept="video/mp4,video/quicktime,.mp4,.mov" hidden data-file>
@@ -118,4 +127,14 @@
 <template data-rejected>{{ job.reject_reason }}</template>
 {% endif %}
 {% endblock %}
-{% block scripts %}<script src="/static/vendor/tus-4.3.1.min.js"></script><script src="/static/new.js?v=4"></script>{% endblock %}
+<dialog class="confirm" data-confirm aria-labelledby="confirm-title">
+  <form method="dialog">
+    <h2 id="confirm-title">Заменить файл?</h2>
+    <p data-confirm-text>Загруженный файл будет удалён.</p>
+    <div class="confirm-actions">
+      <button class="btn btn-primary" value="ok" type="submit">Сбросить и заменить</button>
+      <button class="btn btn-ghost" value="cancel" type="submit">Отмена</button>
+    </div>
+  </form>
+</dialog>
+{% block scripts %}<script src="/static/vendor/tus-4.3.1.min.js"></script><script src="/static/new.js?v=5"></script>{% endblock %}
