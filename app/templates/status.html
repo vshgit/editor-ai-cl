@@ -38,7 +38,7 @@
     <div class="m-only m-status">
       <div class="tags">{% for o in job.options %}<span class="{{ '' if o.on else 'is-off' }}">{{ o.title }}{% if not o.on %}: выкл{% endif %}</span>{% endfor %}</div>
       <div class="m-note">
-        <div><b>Можно закрыть вкладку.</b> <span class="muted">Монтаж идёт на сервере.</span></div>
+        <div data-while-running {% if job.status in ('failed', 'done') %}hidden{% endif %}><b>Можно закрыть вкладку.</b> <span class="muted">Монтаж идёт на сервере.</span></div>
         <div><b>Сбой?</b> <span class="muted">Продолжим с последнего этапа, дважды не спишем.</span></div>
         <div class="kv"><span class="muted" data-reserve-label>{{ 'Вернули на баланс' if job.status == 'failed' else 'В резерве' }}</span><span class="mono" data-reserve>{{ job.cost|sec }}</span></div>
       </div>
@@ -52,7 +52,7 @@
           <div class="{{ '' if o.on else 'is-off' }}"><span>{{ o.title }}</span><span class="{{ 'on' if o.on else 'off' }}">{{ 'вкл' if o.on else 'выкл' }}</span></div>
           {% endfor %}
         </div>
-        <div class="note"><b>Можно закрыть вкладку</b><p>Монтаж идёт на сервере. Готовый ролик появится в «Моих роликах».</p></div>
+        <div class="note" data-while-running {% if job.status in ('failed', 'done') %}hidden{% endif %}><b>Можно закрыть вкладку</b><p>Монтаж идёт на сервере. Готовый ролик появится в «Моих роликах».</p></div>
         <div class="note"><b>Если что-то пойдёт не так</b><p>Продолжим с последнего готового этапа. Дважды не спишем; не получится — вернём секунды.</p></div>
         <div class="panel-foot">
           <div class="kv"><span class="muted" data-reserve-label>{{ 'Вернули на баланс' if job.status == 'failed' else 'В резерве' }}</span><span class="mono" data-reserve>{{ job.cost|sec }}</span></div>
@@ -62,4 +62,4 @@
   </div>
 </main>
 {% endblock %}
-{% block scripts %}<script src="/static/status.js?v=3"></script>{% endblock %}
+{% block scripts %}<script src="/static/status.js?v=4"></script>{% endblock %}

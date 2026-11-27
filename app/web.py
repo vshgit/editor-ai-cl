@@ -364,7 +364,9 @@ async def api_start(request: Request, job_id: str):
         job = jobs.start(job_id, user.id, body.get("options") or {})
     except (jobs.NotFound, ValueError):
         return api_error(404, "not_found", "Ролик не найден.")
-    except jobs.BadState:
+    except jobs.BadState as e:
+        if str(e) in ("rejected", "expired"):
+            return api_error(409, str(e), "Этот файл не подошёл для монтажа. Выберите другой файл.")
         return api_error(409, "state", "Монтаж этого ролика уже запущен.")
     except ledger.InsufficientBalance:
         return api_error(402, "balance", "На балансе меньше секунд, чем длится ролик. Пополните баланс.")

@@ -26,6 +26,10 @@ server {
     add_header X-Frame-Options DENY always;
     add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" always;
 
+    # Docker DNS: re-resolve app/tusd, so a recreated container does not leave nginx
+    # pointing at the old address (502 until nginx restarts)
+    resolver 127.0.0.11 valid=10s ipv6=off;
+
     client_max_body_size 1m;
     proxy_http_version 1.1;
     proxy_set_header Host $host;
@@ -41,17 +45,25 @@ server {
     location /files/ {
         auth_request /_tus_auth;
         auth_request_set $tus_user $upstream_http_x_user_id;
+        # a location with its own proxy_set_header does not inherit the server-level ones:
+        # tusd needs Host / X-Forwarded-* to build the public upload URL
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-User-Id $tus_user;
         client_max_body_size 0;
         proxy_request_buffering off;
         proxy_buffering off;
         proxy_read_timeout 600s;
         proxy_send_timeout 600s;
-        proxy_pass http://tusd:8080;
+        set $tusd_up tusd:8080;
+        proxy_pass http://$tusd_up;
     }
     location = /_tus_auth {
         internal;
-        proxy_pass http://app:8000/internal/tus-auth;
+        set $app_up app:8000;
+        proxy_pass http://$app_up/internal/tus-auth;
         proxy_pass_request_body off;
         client_max_body_size 0;   # the subrequest inherits the PATCH body size
         proxy_set_header Content-Length "";
@@ -68,7 +80,8 @@ server {
     }
 
     location / {
-        proxy_pass http://app:8000;
+        set $app_up app:8000;
+        proxy_pass http://$app_up;
         proxy_read_timeout 60s;
     }
 }

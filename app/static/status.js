@@ -21,6 +21,9 @@
     badge.classList.toggle("stopped", j.status === "done" || j.status === "failed");
     $("[data-clap]").classList.toggle("failed", j.status === "failed");
     $("[data-failed-extra]").hidden = j.status !== "failed";
+    root.querySelectorAll("[data-while-running]").forEach(function (el) {
+      el.hidden = j.status === "failed" || j.status === "done";
+    });
     $("[data-done-link]").hidden = j.status !== "done";
     if (j.status === "failed") {
       root.querySelectorAll("[data-reserve-label]").forEach(function (el) { el.textContent = "Вернули на баланс"; });

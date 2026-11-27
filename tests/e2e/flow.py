@@ -8,6 +8,7 @@ import base64
 import json
 import re
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -30,6 +31,8 @@ def main() -> None:
     ap.add_argument("--login", default="")
     ap.add_argument("--password", default="")
     ap.add_argument("--no-start", action="store_true")
+    ap.add_argument("--out", default=str(Path(tempfile.gettempdir()) / "montage-e2e-result.mp4"),
+                    help="where to save the downloaded result")
     a = ap.parse_args()
     base = a.base.rstrip("/")
     c = httpx.Client(base_url=base, verify=not a.insecure, headers={"Origin": base}, timeout=60)
@@ -110,8 +113,9 @@ def main() -> None:
         out["download"] = {"status": r.status_code, "bytes": len(r.content),
                            "type": r.headers.get("content-type"),
                            "disposition": r.headers.get("content-disposition")}
-        Path("/tmp/claude-1000/e2e-result.mp4").parent.mkdir(parents=True, exist_ok=True)
-        Path("/tmp/claude-1000/e2e-result.mp4").write_bytes(r.content)
+        Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+        Path(a.out).write_bytes(r.content)
+        out["download"]["saved_to"] = a.out
     print(json.dumps(out, ensure_ascii=False))
 
 

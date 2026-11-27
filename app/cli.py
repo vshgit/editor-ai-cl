@@ -19,16 +19,18 @@ from .db import migrate, tx
 from .settings import get_settings
 
 
+MIN_PASSWORD = 8
+
+
 def ask_password(given: str | None) -> str:
-    if given:
-        return given
-    p1 = getpass.getpass("Пароль: ")
-    p2 = getpass.getpass("Повторите пароль: ")
-    if p1 != p2:
-        sys.exit("Пароли не совпадают.")
-    if len(p1) < 8:
-        sys.exit("Пароль короче 8 символов.")
-    return p1
+    if given is None:
+        p1 = getpass.getpass("Пароль: ")
+        if getpass.getpass("Повторите пароль: ") != p1:
+            sys.exit("Пароли не совпадают.")
+        given = p1
+    if len(given) < MIN_PASSWORD:
+        sys.exit(f"Пароль короче {MIN_PASSWORD} символов.")
+    return given
 
 
 def main() -> None:

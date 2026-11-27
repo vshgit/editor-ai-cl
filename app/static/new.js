@@ -155,6 +155,28 @@
   }
 
   /* ---------- tus upload ---------- */
+  /* tus-js-client (4.3.1 and 5.0 pre) starts a NEW upload when the resume request (HEAD)
+     gets any non-2xx answer except 423 — e.g. 502 while the server restarts — and
+     onShouldRetry is not consulted there. Turning a 5xx HEAD into a request error makes
+     the library retry with retryDelays and then resume from the stored offset. */
+  var baseStack = new tus.DefaultHttpStack({});
+  var retryStack = {
+    getName: function () { return "montage-retry-5xx"; },
+    createRequest: function (method, url) {
+      var req = baseStack.createRequest(method, url);
+      var send = req.send.bind(req);
+      req.send = function (body) {
+        return send(body).then(function (res) {
+          if (method === "HEAD" && res.getStatus() >= 500) {
+            throw new Error("tus: server unavailable (" + res.getStatus() + "), retrying");
+          }
+          return res;
+        });
+      };
+      return req;
+    }
+  };
+
   function startUpload() {
     var file = st.file;
     var meta = { filename: file.name, filetype: file.type || "" };
@@ -162,6 +184,7 @@
     var up = new tus.Upload(file, {
       endpoint: "/files/",
       chunkSize: CHUNK,
+      httpStack: retryStack,
       retryDelays: [0, 1000, 3000, 5000, 10000, 15000, 30000, 30000, 60000, 60000, 60000],
       metadata: meta,
       removeFingerprintOnSuccess: true,
@@ -307,7 +330,7 @@
       if (e.message === "auth") return;
       err.textContent = e.message; err.hidden = false;
       if (e.status === 402) $("[data-topup-link]").hidden = false;
-      if (e.status === 409) location.href = "/videos/" + st.jobId;
+      if (e.status === 409 && e.code === "state") location.href = "/videos/" + st.jobId;
     }
   });
 
