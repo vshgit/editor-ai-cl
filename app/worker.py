@@ -145,6 +145,7 @@ def main() -> None:
     if n:
         logging.info("resuming %d job(s) interrupted by a restart", n)
     close_pool()  # each process opens its own pool
+    logging.info("starting %d worker process(es), %d ffmpeg threads each", s.workers, s.worker_threads)
     procs = [mp.Process(target=loop, args=(i,), daemon=False) for i in range(s.workers)]
     for p in procs:
         p.start()

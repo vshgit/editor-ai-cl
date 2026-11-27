@@ -9,7 +9,7 @@
 - видеомемы из библиотеки, которую ведёт администратор.
 
 ## Статус
-Чек-пойнты C0–C1 пройдены: документация и замеры на целевом сервере (итоги — `docs/ECONOMICS.md`, `docs/DECISIONS.md`). Кода сервиса пока нет. План и состояние — [`docs/ROADMAP.md`](docs/ROADMAP.md).
+Пройдены C0–C1 (документация, замеры). Идёт C3 — сквозной веб-каркас (TASK-02): вход и демо-доступ, загрузка с докачкой, очередь, статусы, баланс, скачивание; обработка пока только «подготовка», остальные этапы — заглушки. План и состояние — [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ## Документация
 | Файл | О чём |
@@ -27,7 +27,16 @@
 Python 3.12 + FastAPI, Postgres 16 (в том числе очередь задач), ffmpeg, tusd v2 (загрузка с докачкой), nginx, docker compose на одном сервере. Распознавание речи — GigaAM-v3 локально. Подробнее — `docs/ARCHITECTURE.md`.
 
 ## Запуск
-Появится на чек-пойнте C3 (сквозной каркас). Переменные окружения — [`.env.example`](.env.example).
+Нужны Linux-сервер с Docker (compose v2), домен, указывающий на сервер, и открытые порты 80 и 443.
+```bash
+git clone <репозиторий> editor-ai-cl && cd editor-ai-cl
+cp .env.example .env            # PUBLIC_HOST и POSTGRES_PASSWORD — обязательно
+./deploy/init-data.sh           # папки данных в /data
+docker compose up -d --build    # postgres, app, worker, tusd, nginx, certbot
+```
+Затем — сертификат Let's Encrypt и аккаунт владельца: [`docs/RUNBOOK.md`](docs/RUNBOOK.md), раздел «Развёртывание». Сайт: `https://<PUBLIC_HOST>`; без своего аккаунта — кнопка «Получить демо-доступ».
+
+Автотесты: `docker compose --profile test run --rm tests`. Переменные окружения — [`.env.example`](.env.example).
 
 ## Как ведётся разработка
 Работа разбита на роли, которые общаются через файлы репозитория:
@@ -45,8 +54,13 @@ Python 3.12 + FastAPI, Postgres 16 (в том числе очередь зада
 ## Структура
 ```
 README.md, CLAUDE.md, AGENTS.md, .env.example
-.claude/agents/qa.md   субагент-тестировщик
-bench/                 скрипты и результаты замеров (с C1)
-app/                   код сервиса (с C3)
-docs/                  документация, задачи, архив задач
+docker-compose.yml, Dockerfile   сервисы и образ app/worker
+deploy/                          nginx (HTTPS), подготовка папок данных
+app/                             код сервиса: web.py (сайт, API, хуки tusd), worker.py (очередь),
+                                 pipeline.py (этапы), jobs.py, ledger.py, accounts.py, media.py,
+                                 templates/, static/, migrations/, tests/
+tests/e2e/                       сквозные проверки через сайт: API, браузер (десктоп и телефон)
+bench/                           скрипты и результаты замеров (C1)
+.claude/agents/qa.md             субагент-тестировщик
+docs/                            документация, задачи, архив задач
 ```

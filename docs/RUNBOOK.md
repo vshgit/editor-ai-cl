@@ -1,6 +1,6 @@
 # Runbook
 
-Сервер, команды, данные. Раздел «Развёртывание» появится на C3, «Нагрузка» — на C6.
+Сервер, команды, данные. Раздел «Нагрузка» появится на C6.
 
 ## Сервер разработки и проверки
 | Параметр | Значение |
@@ -19,6 +19,85 @@ git pull --rebase          # перед началом задачи и пере�
 git push origin main       # разработчик — только после «закрываем» владельца
 ```
 Коммиты — Conventional Commits, заголовок ≤ 72 символов, по-английски. Автор — нейтральный ник.
+
+## Развёртывание
+Всё работает в docker compose на одном сервере; данные — на диске сервера в `/data`.
+
+### Первый запуск
+```bash
+cd ~/editor-ai-cl
+cp .env.example .env          # первый раз; дальше .env правится руками, в git не попадает
+#   PUBLIC_HOST=<домен>        DNS-запись домена должна указывать на сервер
+#   POSTGRES_PASSWORD=<длинный случайный>   например: openssl rand -base64 24
+./deploy/init-data.sh         # /data/{uploads,jobs,postgres,letsencrypt,certbot-www}, владелец uid 1000
+docker compose up -d --build  # db, app, worker, tusd, nginx, certbot
+docker compose ps             # app — healthy, остальные — Up
+```
+Пока сертификата нет, nginx работает с временным самоподписанным (браузер предупредит) — этого хватает, чтобы Let's Encrypt проверил домен.
+
+### Сертификат (Let's Encrypt, без почты)
+Порты 80 и 443 должны быть открыты.
+```bash
+H=$(grep ^PUBLIC_HOST= .env | cut -d= -f2)
+docker compose run --rm --entrypoint certbot certbot certonly --webroot -w /var/www/certbot \
+  -d "$H" --register-unsafely-without-email --agree-tos --non-interactive
+docker compose restart nginx  # подхватить сертификат сразу (иначе — в течение 6 ч)
+curl -sI "https://$H/login" | head -1   # HTTP/2 200, без -k
+```
+Продление — автоматически: контейнер `certbot` вызывает `certbot renew` дважды в сутки, nginx перечитывает сертификат каждые 6 ч. Проверить: `docker compose run --rm --entrypoint certbot certbot renew --dry-run --webroot -w /var/www/certbot`. Сертификаты лежат в `/data/letsencrypt`.
+
+### Аккаунты
+Роль в v1 одна — блогер. Демо-аккаунты создаёт кнопка на экране входа. Аккаунт владельца — командой (пароль спрашивается дважды и не показывается):
+```bash
+docker compose exec app python3 -m app.cli create-user <логин>
+docker compose exec app python3 -m app.cli set-password <логин>              # сменить пароль
+docker compose exec app python3 -m app.cli reset-balance <логин>             # снова 3000 с
+docker compose exec app python3 -m app.cli reset-balance <логин> --seconds 600
+```
+Сброс баланса — операция «Корректировка» в истории, старые операции не удаляются.
+
+### Обновление
+```bash
+cd ~/editor-ai-cl && git pull --rebase
+docker compose up -d --build   # миграции базы применяются при старте app и worker
+```
+Ролик, который обрабатывался в момент перезапуска, продолжается с последнего готового этапа: свой контейнер воркер подхватывает сразу, чужой — через 90 с. Загрузка в браузере докачивается с места остановки.
+
+### Логи и состояние
+```bash
+docker compose logs -f app worker        # запросы, этапы роликов, ошибки
+docker compose logs --since 1h tusd nginx
+docker compose exec db psql -U montage -d montage -c \
+  "select status, count(*) from jobs group by 1"          # очередь и итоги
+docker compose exec db psql -U montage -d montage -c \
+  "select id, title, status, stage, attempts, error from jobs order by created_at desc limit 10"
+```
+Файлы: исходники — `/data/uploads` (удаляются после подготовки), рабочие копии и результаты — `/data/jobs/<id>/` (удаляются через `RESULT_TTL_DAYS`), незавершённые загрузки удаляются через 24 ч.
+
+### Настройки (`.env`)
+| Переменная | По умолчанию | Что это |
+|---|---|---|
+| `PUBLIC_HOST` | — | домен сайта (обязательно) |
+| `POSTGRES_PASSWORD` | — | пароль базы (обязательно) |
+| `WORKERS` / `WORKER_THREADS` | 2 / 2 | процессов-воркеров и потоков ffmpeg на каждый (F2: 2 × 2, TASK-01) |
+| `JOB_MAX_ATTEMPTS` | 3 | попыток до «Не получилось» и возврата секунд |
+| `STUB_STAGE_DELAY_SEC` | 0 | задержка заглушек этапов, чтобы видеть статусы (например, 3) |
+| `UPLOAD_MAX_BYTES` / `UPLOAD_MAX_SECONDS` | 3 ГБ / 900 | лимиты исходника |
+| `RESULT_TTL_DAYS` | 7 | срок хранения результатов |
+| `SIGNUP_BONUS_SECONDS` | 3000 | секунд на новом аккаунте |
+| `DEMO_SIGNUPS_PER_HOUR_PER_IP` / `DEMO_ACCOUNTS_MAX` | 50 / 300 | лимиты демо-доступа |
+После правки `.env`: `docker compose up -d` (контейнеры пересоздаются с новыми значениями).
+
+### Проверка
+```bash
+docker compose --profile test run --rm tests     # автотесты на отдельной базе <db>_test
+# сквозной путь через nginx (нужен python с httpx):
+python3 tests/e2e/flow.py https://$H /data/samples/<короткий ролик>.mp4
+# в браузере (нужен playwright + chromium): весь путь и состояния из макетов, скриншоты
+python3 tests/e2e/browser.py https://$H /data/samples/<ролик>.mp4 /tmp/shots [--mobile]
+python3 tests/e2e/states.py https://$H /tmp/shots --media <папка с clip.avi, long16min.mp4, badcodec.mp4, short.mp4> [--mobile]
+```
+Для `localhost` с самоподписанным сертификатом добавьте `--insecure`.
 
 ## Тестовые данные
 
