@@ -1,0 +1,3 @@
+date,tag,runtime,model,threads,audio_s,load_s,asr_s,x_realtime,wall_s,cpu_s,core_s_per_audio_s,peak_rss_mb,words
+2026-11-27 17:35,onnx-int8,onnx,v3_rnnt,4,600.0,0.63,49.66,12.1,51.43,196.79,0.328,1876.3,1037
+2026-11-27 17:36,onnx-int8,onnx,v3_rnnt,2,600.0,0.63,52.42,11.4,54.22,106.26,0.177,1880.6,1037

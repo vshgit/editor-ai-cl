@@ -27,6 +27,7 @@ __pycache__/
 
 # bench scratch (results/*.csv and *.json are committed)
 bench/work/
+bench/results/asr-cuts/
 
 # editors / OS
 .idea/

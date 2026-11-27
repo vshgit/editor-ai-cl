@@ -1,0 +1,5 @@
+id,synthetic,duration_s,width,height,coded,rotation,vcodec,profile,pix_fmt,nominal_fps,avg_fps,vfr,transfer,primaries,hdr,bitrate_mbps,size_mb,acodec,audio_hz,audio_ch,personal_metadata
+s01,False,61.45,2160,3840,3840x2160,-90,hevc,Main,yuv420p,59.94,59.715,True,bt709,bt709,False,42.3,325.1,aac,48000,2,com.android.version;creation_time
+s02,False,28.71,720,1280,720x1280,0,h264,High,yuv420p,60.0,60.015,False,bt709,bt709,False,3.1,11.1,aac,48000,2,creation_time
+s03,False,311.83,1080,1920,1080x1920,0,h264,High,yuv420p,60.0,60.0,False,bt709,bt709,False,11.3,439.5,aac,44100,2,LvMetaInfo;aigc_info
+syn01,True,61.44,2160,3840,2160x3840,0,hevc,Main 10,yuv420p10le,59.94,59.712,True,smpte2084,bt2020,True,45.5,349.5,aac,48000,2,

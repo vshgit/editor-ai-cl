@@ -1,0 +1,3 @@
+id,ssim_y,ssim_all,reference
+s01,0.973622,0.981009,"source through the same fps/scale/tonemap chain, no encode"
+syn01,0.983135,0.987984,"source through the same fps/scale/tonemap chain, no encode"

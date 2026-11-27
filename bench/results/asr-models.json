@@ -1,0 +1,54 @@
+{
+ "v3_ctc.ckpt": {
+  "sha256": "a20a9b5b8ed929c4a60141753cd3dd1284138879a46fb4a1cef6430ec019a02f",
+  "bytes": 441714678
+ },
+ "v3_e2e_rnnt.ckpt": {
+  "sha256": "f60c62fe45902d967000770a12f260de7c5ac4d4b8e5e852f1df8c548e3958b5",
+  "bytes": 448929252
+ },
+ "v3_e2e_rnnt_tokenizer.model": {
+  "sha256": "828c12c991019eef952a960661f25a92d6ad279591e2ea466b4aeddf1d20a18a",
+  "bytes": 255336
+ },
+ "v3_rnnt.ckpt": {
+  "sha256": "6b902433bfdc707c0995f3cb94f033bddc16bd5d0a1cf3bf0ff10d6b5e36ed12",
+  "bytes": 446390032
+ },
+ "vad.ckpt": {
+  "sha256": "b0673c0184bc30c4839e6e878d1a9d70c86fa538a29e55b24c382ddcb9afb2bf",
+  "bytes": 5417979
+ },
+ "onnx/v3_ctc.onnx": {
+  "sha256": "85da02e1332462ac3d22f0822152732161a280c4b62b8c84aeda0a03a2fc1891",
+  "bytes": 885274810
+ },
+ "onnx/v3_ctc.yaml": {
+  "sha256": "37790b3abd82bcd090db277b2ec79489a20fdabfc3d205463f0c4ad17022fbf0",
+  "bytes": 1007
+ },
+ "onnx/v3_rnnt.yaml": {
+  "sha256": "8efdaad605803a38dc9cfcfb9a898b19ca749b04fe1390141205882f4b3d75aa",
+  "bytes": 1145
+ },
+ "onnx/v3_rnnt_decoder.onnx": {
+  "sha256": "f8e4096fb71d6e96523f4c74747d40bf73bcf9dbb740a8ca1b162a117801ba7b",
+  "bytes": 3331490
+ },
+ "onnx/v3_rnnt_encoder.onnx": {
+  "sha256": "adee7a902c8a2c2332987f245ee98927504eae21ce21b2b41c44ce6dc974c4cc",
+  "bytes": 885093283
+ },
+ "onnx/v3_rnnt_joint.onnx": {
+  "sha256": "b1bf77cc795e49204a891411bbd097dc53b01f4ace1723228e9f5fce79480ea0",
+  "bytes": 1440479
+ },
+ "onnx/vad.onnx": {
+  "sha256": "d1f2e2626681d7556b4668ef28e8c5b849c845c0be8e792fdf51d2f78d397e0e",
+  "bytes": 8052755
+ },
+ "onnx/vad.yaml": {
+  "sha256": "f153b09d1dda517b5481eec6236489559941a7ca734673d39c57267e2d43131f",
+  "bytes": 585
+ }
+}
