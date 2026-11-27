@@ -1,5 +1,5 @@
 {
- "date": "2026-11-27 17:49",
+ "date": "2026-11-27 18:43",
  "checks": [
   {
    "name": "gemini",
@@ -15,11 +15,11 @@
    "curl_errors": [],
    "tls_verify_ok": true,
    "http_version": "2",
-   "median_dns_ms": 1,
-   "median_tcp_ms": 113,
-   "median_tls_done_ms": 407,
-   "median_first_byte_ms": 569,
-   "median_total_ms": 1037,
+   "median_dns_ms": 0,
+   "median_tcp_ms": 109,
+   "median_tls_done_ms": 222,
+   "median_first_byte_ms": 373,
+   "median_total_ms": 374,
    "error_message": "Permission denied on the service."
   },
   {
@@ -36,11 +36,11 @@
    "curl_errors": [],
    "tls_verify_ok": true,
    "http_version": "2",
-   "median_dns_ms": 4,
-   "median_tcp_ms": 80,
-   "median_tls_done_ms": 170,
-   "median_first_byte_ms": 423,
-   "median_total_ms": 423,
+   "median_dns_ms": 0,
+   "median_tcp_ms": 77,
+   "median_tls_done_ms": 158,
+   "median_first_byte_ms": 413,
+   "median_total_ms": 413,
    "error_message": "Invalid API Key"
   }
  ]

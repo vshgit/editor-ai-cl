@@ -1,0 +1,44 @@
+{
+ "tag": "run2",
+ "assumptions": {
+  "src_s": 600.0,
+  "out_s": 360.0,
+  "reencode_share": 0.5,
+  "other_core_s": 60.0,
+  "useful_cpu": 0.8
+ },
+ "core_s_per_video": {
+  "prepare": 1085,
+  "asr": 172,
+  "render_two_outputs_2x2": 868,
+  "render_two_outputs_1x4": 845,
+  "render_one_output_1x4": 481,
+  "other": 60.0,
+  "total": 2185,
+  "per_src_min": 218.5
+ },
+ "wall_one_video_1x4": {
+  "prep_reencode_s": 1017,
+  "prep_avg_s": 510,
+  "asr_s": 55,
+  "render_s": 229,
+  "total_avg_s": 824,
+  "total_reencode_s": 1331
+ },
+ "wall_one_video_2x2": {
+  "prep_reencode_s": 1304,
+  "prep_avg_s": 653,
+  "asr_s": 85,
+  "render_s": 456,
+  "total_avg_s": 1224,
+  "total_reencode_s": 1875
+ },
+ "videos_per_hour": {
+  "cpu_bound_80pct": 5.3,
+  "1_worker_x_4": 4.4,
+  "2_workers_x_2": 5.9
+ },
+ "src_minutes_per_hour_2x2": 59,
+ "videos_per_day_peak15": 35,
+ "render_single_vs_double_cpu": 0.879
+}
