@@ -1,0 +1,236 @@
+{
+ "pieces": 18,
+ "inserts": 1,
+ "speech_db": 76.2,
+ "joints": [
+  {
+   "at": 3.97,
+   "kind": "склейка",
+   "src_from": 4.35,
+   "src_to": 10.94,
+   "joint_db": 18.0,
+   "below_speech_db": 58.2,
+   "loud": false,
+   "clip": "01-0003.97s.wav"
+  },
+  {
+   "at": 7.9,
+   "kind": "склейка",
+   "src_from": 14.87,
+   "src_to": 38.5,
+   "joint_db": 67.2,
+   "below_speech_db": 9.0,
+   "loud": true,
+   "clip": "02-0007.90s.wav"
+  },
+  {
+   "at": 13.31,
+   "kind": "склейка",
+   "src_from": 43.91,
+   "src_to": 45.46,
+   "joint_db": 75.4,
+   "below_speech_db": 0.8,
+   "loud": true,
+   "clip": "03-0013.31s.wav"
+  },
+  {
+   "at": 13.96,
+   "kind": "склейка",
+   "src_from": 46.11,
+   "src_to": 61.7,
+   "joint_db": 17.9,
+   "below_speech_db": 58.3,
+   "loud": false,
+   "clip": "04-0013.96s.wav"
+  },
+  {
+   "at": 18.93,
+   "kind": "склейка",
+   "src_from": 66.67,
+   "src_to": 100.26,
+   "joint_db": 45.3,
+   "below_speech_db": 30.9,
+   "loud": false,
+   "clip": "05-0018.93s.wav"
+  },
+  {
+   "at": 24.02,
+   "kind": "склейка",
+   "src_from": 105.35,
+   "src_to": 121.5,
+   "joint_db": 66.7,
+   "below_speech_db": 9.5,
+   "loud": true,
+   "clip": "06-0024.02s.wav"
+  },
+  {
+   "at": 26.91,
+   "kind": "склейка",
+   "src_from": 124.39,
+   "src_to": 129.62,
+   "joint_db": 38.5,
+   "below_speech_db": 37.7,
+   "loud": false,
+   "clip": "07-0026.91s.wav"
+  },
+  {
+   "at": 29.44,
+   "kind": "склейка",
+   "src_from": 132.15,
+   "src_to": 148.1,
+   "joint_db": 20.4,
+   "below_speech_db": 55.8,
+   "loud": false,
+   "clip": "08-0029.44s.wav"
+  },
+  {
+   "at": 32.97,
+   "kind": "склейка",
+   "src_from": 151.63,
+   "src_to": 152.42,
+   "joint_db": 23.1,
+   "below_speech_db": 53.1,
+   "loud": false,
+   "clip": "09-0032.97s.wav"
+  },
+  {
+   "at": 36.42,
+   "kind": "склейка",
+   "src_from": 155.87,
+   "src_to": 175.26,
+   "joint_db": 75.1,
+   "below_speech_db": 1.1,
+   "loud": true,
+   "clip": "10-0036.42s.wav"
+  },
+  {
+   "at": 42.31,
+   "kind": "склейка",
+   "src_from": 181.15,
+   "src_to": 186.18,
+   "joint_db": 16.0,
+   "below_speech_db": 60.2,
+   "loud": false,
+   "clip": "11-0042.31s.wav"
+  },
+  {
+   "at": 44.48,
+   "kind": "перед мемом",
+   "src": 188.35,
+   "joint_db": 28.7,
+   "below_speech_db": 47.5,
+   "loud": false,
+   "clip": "12-0044.48s.wav"
+  },
+  {
+   "at": 47.48,
+   "kind": "после мема",
+   "src": 188.35,
+   "joint_db": -90.0,
+   "below_speech_db": 166.2,
+   "loud": false,
+   "clip": "13-0047.48s.wav"
+  },
+  {
+   "at": 47.48,
+   "kind": "склейка",
+   "src_from": 188.35,
+   "src_to": 220.78,
+   "joint_db": -90.0,
+   "below_speech_db": 166.2,
+   "loud": false,
+   "clip": "14-0047.48s.wav"
+  },
+  {
+   "at": 54.69,
+   "kind": "склейка",
+   "src_from": 227.99,
+   "src_to": 233.86,
+   "joint_db": 23.4,
+   "below_speech_db": 52.8,
+   "loud": false,
+   "clip": "15-0054.69s.wav"
+  },
+  {
+   "at": 57.26,
+   "kind": "склейка",
+   "src_from": 236.43,
+   "src_to": 237.3,
+   "joint_db": 23.4,
+   "below_speech_db": 52.8,
+   "loud": false,
+   "clip": "16-0057.26s.wav"
+  },
+  {
+   "at": 62.23,
+   "kind": "склейка",
+   "src_from": 242.27,
+   "src_to": 244.1,
+   "joint_db": 25.8,
+   "below_speech_db": 50.4,
+   "loud": false,
+   "clip": "17-0062.23s.wav"
+  },
+  {
+   "at": 67.24,
+   "kind": "склейка",
+   "src_from": 249.11,
+   "src_to": 284.58,
+   "joint_db": 28.2,
+   "below_speech_db": 48.0,
+   "loud": false,
+   "clip": "18-0067.24s.wav"
+  },
+  {
+   "at": 70.25,
+   "kind": "склейка",
+   "src_from": 287.59,
+   "src_to": 303.38,
+   "joint_db": 8.7,
+   "below_speech_db": 67.5,
+   "loud": false,
+   "clip": "19-0070.25s.wav"
+  }
+ ],
+ "loud_joints": 4,
+ "outputs": {
+  "result-subs.mp4": {
+   "av_diff_ms": 19.3,
+   "duration": 77.086,
+   "size": "1080x1920",
+   "fps": "30/1",
+   "tags": [
+    "compatible_brands",
+    "encoder",
+    "handler_name",
+    "language",
+    "major_brand",
+    "minor_version",
+    "vendor_id"
+   ]
+  },
+  "result.mp4": {
+   "av_diff_ms": 19.3,
+   "duration": 77.086,
+   "size": "1080x1920",
+   "fps": "30/1",
+   "tags": [
+    "compatible_brands",
+    "encoder",
+    "handler_name",
+    "language",
+    "major_brand",
+    "minor_version",
+    "vendor_id"
+   ]
+  }
+ },
+ "srt": {
+  "events": 75,
+  "parses": true,
+  "first": [
+   "00:00:00,100 --> 00:00:01,640",
+   "Безумец Стэнли Кубрик"
+  ]
+ }
+}

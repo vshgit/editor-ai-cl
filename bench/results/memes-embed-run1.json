@@ -1,0 +1,250 @@
+{
+ "library": 25,
+ "positives": 23,
+ "negatives": 12,
+ "models": {
+  "USER-bge-m3": {
+   "top1": 0.609,
+   "top3": 0.826,
+   "pos_sim_median": 0.442,
+   "neg_sim_max": 0.499,
+   "neg_sim_median": 0.391,
+   "best_threshold": {
+    "threshold": 0.419,
+    "tp": 0.739,
+    "tn": 0.833
+   },
+   "load_s": 0.4,
+   "encode_library_s": 4.87,
+   "encode_queries_s": 1.3,
+   "peak_rss_mb": 1884,
+   "misses": [
+    {
+     "query": "Мне написали, что я должен делать рекламу за спасибо. Вы серьёзно?",
+     "want": "mikhalkov-vy-che-gonite-01",
+     "got": [
+      "vot-vot-vot-01",
+      "joker-clap-01",
+      "poshutil-ili-net-01"
+     ]
+    },
+    {
+     "query": "Обновил приложение, а кнопка оплаты теперь спрятана в настройках шрифта",
+     "want": "ryba-che-za-01",
+     "got": [
+      "confused-travolta-01",
+      "vsem-nasrat-01",
+      "ryba-che-za-01"
+     ]
+    },
+    {
+     "query": "И тут менеджер говорит, что это я неправильно держал телефон",
+     "want": "chego-01",
+     "got": [
+      "net-kachaet-golovoy-01",
+      "komp-v-musorku-01",
+      "confused-travolta-01"
+     ]
+    },
+    {
+     "query": "Курс обещает сделать из вас миллионера за две недели",
+     "want": "rock-eyebrow-01",
+     "got": [
+      "tom-hardy-dance-01",
+      "yakubovich-avtomobil-01",
+      "rock-eyebrow-01"
+     ]
+    },
+    {
+     "query": "Один эксперт утверждает, что вакцины делают из людей роботов",
+     "want": "chto-ty-nesesh-01",
+     "got": [
+      "mikhalkov-vy-che-gonite-01",
+      "komp-v-musorku-01",
+      "durka-edet-01"
+     ]
+    },
+    {
+     "query": "Подписчик предложил отапливать квартиру видеокартами, серьёзно",
+     "want": "durka-edet-01",
+     "got": [
+      "dicaprio-pointing-01",
+      "joker-clap-01",
+      "durka-edet-01"
+     ]
+    },
+    {
+     "query": "Они реально думали, что никто не заметит фотошоп на обложке, ахаха",
+     "want": "risitas-01",
+     "got": [
+      "vsem-nasrat-01",
+      "risitas-01",
+      "this-is-fine-01"
+     ]
+    },
+    {
+     "query": "Я посмотрел, сколько стоит ремонт двигателя, и мне поплохело",
+     "want": "strashno-01",
+     "got": [
+      "durka-edet-01",
+      "komp-v-musorku-01",
+      "udivlenie-01"
+     ]
+    },
+    {
+     "query": "Наконец-то канал набрал сто тысяч подписчиков!",
+     "want": "tom-hardy-dance-01",
+     "got": [
+      "udivlenie-01",
+      "tom-hardy-dance-01",
+      "dicaprio-pointing-01"
+     ]
+    }
+   ]
+  },
+  "Qwen3-Embedding-0.6B": {
+   "top1": 0.391,
+   "top3": 0.565,
+   "pos_sim_median": 0.458,
+   "neg_sim_max": 0.476,
+   "neg_sim_median": 0.422,
+   "best_threshold": {
+    "threshold": 0.442,
+    "tp": 0.609,
+    "tn": 0.833
+   },
+   "load_s": 0.4,
+   "encode_library_s": 34.98,
+   "encode_queries_s": 14.02,
+   "peak_rss_mb": 1884,
+   "misses": [
+    {
+     "query": "А теперь внимание: этот крошечный чип стоит как квартира в Москве",
+     "want": "udivlenie-01",
+     "got": [
+      "natalya-morskaya-pekhota-01",
+      "vot-vot-vot-01",
+      "mikhalkov-vy-che-gonite-01"
+     ]
+    },
+    {
+     "query": "Мне написали, что я должен делать рекламу за спасибо. Вы серьёзно?",
+     "want": "mikhalkov-vy-che-gonite-01",
+     "got": [
+      "vot-vot-vot-01",
+      "joker-clap-01",
+      "risitas-01"
+     ]
+    },
+    {
+     "query": "И тут менеджер говорит, что это я неправильно держал телефон",
+     "want": "chego-01",
+     "got": [
+      "net-kachaet-golovoy-01",
+      "confused-travolta-01",
+      "dicaprio-pointing-01"
+     ]
+    },
+    {
+     "query": "Сервер упал, клиенты пишут гневные письма, а я спокойно пью кофе",
+     "want": "this-is-fine-01",
+     "got": [
+      "komp-v-musorku-01",
+      "this-is-fine-01",
+      "lebowski-ladno-01"
+     ]
+    },
+    {
+     "query": "Курс обещает сделать из вас миллионера за две недели",
+     "want": "rock-eyebrow-01",
+     "got": [
+      "mikhalkov-vy-che-gonite-01",
+      "rock-eyebrow-01",
+      "net-kachaet-golovoy-01"
+     ]
+    },
+    {
+     "query": "Один эксперт утверждает, что вакцины делают из людей роботов",
+     "want": "chto-ty-nesesh-01",
+     "got": [
+      "durka-edet-01",
+      "mikhalkov-vy-che-gonite-01",
+      "natalya-morskaya-pekhota-01"
+     ]
+    },
+    {
+     "query": "Они реально думали, что никто не заметит фотошоп на обложке, ахаха",
+     "want": "risitas-01",
+     "got": [
+      "udivlenie-01",
+      "ryba-che-za-01",
+      "chego-01"
+     ]
+    },
+    {
+     "query": "Кто не поставит лайк, тому сегодня ночью приснюсь. Ну, шучу, конечно",
+     "want": "poshutil-ili-net-01",
+     "got": [
+      "lebowski-ladno-01",
+      "risitas-01",
+      "poshutil-ili-net-01"
+     ]
+    },
+    {
+     "query": "Я посмотрел, сколько стоит ремонт двигателя, и мне поплохело",
+     "want": "strashno-01",
+     "got": [
+      "durka-edet-01",
+      "komp-v-musorku-01",
+      "net-kachaet-golovoy-01"
+     ]
+    },
+    {
+     "query": "Как я потом отсуживал деньги у застройщика — расскажу как-нибудь потом",
+     "want": "drugaya-istoriya-01",
+     "got": [
+      "net-kachaet-golovoy-01",
+      "lebowski-ladno-01",
+      "vot-vot-vot-01"
+     ]
+    },
+    {
+     "query": "Сократили половину сотрудников и назвали это оптимизацией. Молодцы",
+     "want": "joker-clap-01",
+     "got": [
+      "lebowski-ladno-01",
+      "this-is-fine-01",
+      "confused-travolta-01"
+     ]
+    },
+    {
+     "query": "В комментариях правильно заметили: всё упирается в доставку",
+     "want": "vot-vot-vot-01",
+     "got": [
+      "natalya-morskaya-pekhota-01",
+      "durka-edet-01",
+      "vot-vot-vot-01"
+     ]
+    },
+    {
+     "query": "Люди, которые покупают абонемент в зал и не ходят — это я",
+     "want": "dicaprio-pointing-01",
+     "got": [
+      "confused-travolta-01",
+      "durka-edet-01",
+      "natalya-morskaya-pekhota-01"
+     ]
+    },
+    {
+     "query": "Наконец-то канал набрал сто тысяч подписчиков!",
+     "want": "tom-hardy-dance-01",
+     "got": [
+      "vot-vot-vot-01",
+      "udivlenie-01",
+      "lebowski-ladno-01"
+     ]
+    }
+   ]
+  }
+ }
+}

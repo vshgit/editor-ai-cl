@@ -195,8 +195,69 @@ def apply_judge(phrases: list[dict], answer: dict) -> bool:
     return True
 
 
-def pieces_from(phrases: list[dict], duration: float, words: list) -> tuple[list, list, int]:
-    """Kept phrases -> source ranges. Cuts only in pauses; long pauses shortened to HEAD+TAIL."""
+FRAME = 0.01        # energy frame, s
+
+
+def energy_db(wav) -> list[float]:
+    """RMS in dB per 10 ms of a 16 kHz mono WAV (for snapping cuts to the quietest spot)."""
+    import wave
+
+    import numpy as np
+    with wave.open(str(wav)) as w:
+        x = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float32)
+        n = int(w.getframerate() * FRAME)
+    x = x[: len(x) // n * n].reshape(-1, n)
+    return (10 * np.log10((x ** 2).mean(axis=1) + 1e-3)).round(1).tolist()
+
+
+def _quietest(energy: list | None, lo: float, hi: float, prefer: float) -> float:
+    """The quietest 30 ms inside [lo, hi] (a pause between two words); prefer `prefer` on ties."""
+    if hi - lo < 0.04:
+        return (lo + hi) / 2
+    if not energy:
+        return min(max(prefer, lo), hi)
+    a, b = int(lo / FRAME), int(hi / FRAME)
+    best, best_k = None, None
+    for k in range(a, max(a + 1, b - 2)):
+        seg = energy[k:k + 3]
+        if not seg:
+            break
+        e = sum(seg) / len(seg) + abs((k + 1.5) * FRAME - prefer) * 2  # ~2 dB per second of distance
+        if best is None or e < best:
+            best, best_k = e, k
+    return round((best_k + 1.5) * FRAME, 3) if best_k is not None else (lo + hi) / 2
+
+
+def pieces_from(phrases: list[dict], duration: float, words: list,
+                energy: list | None = None, extra_words: list | None = None) -> tuple[list, list, int]:
+    """Kept phrases -> source ranges. Cuts only in pauses between words (any words, kept or
+    removed), at the quietest spot; long pauses shortened to about HEAD+TAIL of air."""
+    # words from both transcripts: the clean model hears some fillers ("э-э") the verbatim misses
+    all_words = sorted([w for p in phrases for w in p["words"]] + list(extra_words or []))
+
+    def next_start(t):  # start of the first word after t
+        return next((w[1] for w in all_words if w[1] > t + 1e-3), duration)
+
+    def prev_end(t):  # end of the last word before t
+        return max((w[2] for w in all_words if w[2] < t - 1e-3), default=0.0)
+
+    quiet_db = (sorted(energy)[int(len(energy) * 0.8)] - 15) if energy else None
+
+    def loud(t):
+        if not energy:
+            return False
+        k = int(t / FRAME)
+        seg = energy[max(0, k - 2):k + 3]
+        return bool(seg) and sum(seg) / len(seg) > quiet_db
+
+    def filler_before(t):  # a filler word ("э-э") that ends right before t
+        w = next((w for w in reversed(all_words) if w[2] <= t + 0.05 and w[2] > t - 0.4), None)
+        return w if w and norm(w[0]).replace("-", "") in {f.replace("-", "") for f in FILLERS} else None
+
+    def filler_after(t):
+        w = next((w for w in all_words if w[1] >= t - 0.05 and w[1] < t + 0.4), None)
+        return w if w and norm(w[0]).replace("-", "") in {f.replace("-", "") for f in FILLERS} else None
+
     kept = [p for p in phrases if p["keep"]]
     if not kept:
         return [[0.0, duration]], [], 0
@@ -211,7 +272,20 @@ def pieces_from(phrases: list[dict], duration: float, words: list) -> tuple[list
         if not between and gap <= LONG_PAUSE:
             prev = p
             continue
-        cut_a, cut_b = prev["end"] + TAIL, p["start"] - HEAD
+        # out-point: in the pause after the kept phrase, before whatever word comes next
+        hi_a = min(prev["end"] + 0.4, next_start(prev["end"]) - 0.02)
+        cut_a = _quietest(energy, prev["end"] + 0.03, max(prev["end"] + 0.03, hi_a), prev["end"] + TAIL)
+        # in-point: in the pause before the next kept phrase, after whatever word came before
+        lo_b = max(p["start"] - 0.4, prev_end(p["start"]) + 0.02)
+        cut_b = _quietest(energy, min(lo_b, p["start"] - 0.03), p["start"] - 0.03, p["start"] - HEAD)
+        f = filler_before(p["start"])
+        if loud(cut_b) and f:  # "э-э" glides into the word: keep the filler, cut before it
+            lo2 = max(f[1] - 0.4, prev_end(f[1]) + 0.02)
+            cut_b = _quietest(energy, min(lo2, f[1] - 0.03), f[1] - 0.03, f[1] - HEAD)
+        f = filler_after(prev["end"])
+        if loud(cut_a) and f:   # the phrase ends gliding into "э-э": keep it, cut after it
+            hi2 = min(f[2] + 0.4, next_start(f[2]) - 0.02)
+            cut_a = _quietest(energy, f[2] + 0.03, max(f[2] + 0.03, hi2), f[2] + TAIL)
         if cut_b - cut_a < 0.05:
             prev = p
             continue
@@ -243,7 +317,8 @@ def assert_safe(pieces: list, phrases: list[dict]) -> None:
                 raise AssertionError(f"cut through word {w}")
 
 
-def plan(words: list, duration: float, use_dupes: bool, use_llm: bool = True) -> dict:
+def plan(words: list, duration: float, use_dupes: bool, use_llm: bool = True,
+         energy: list | None = None, extra_words: list | None = None) -> dict:
     speech = sum(w[2] - w[1] for w in words)
     if not use_dupes:
         return {"mode": "off", "pieces": [[0.0, duration]], "cuts": [], "phrases": [],
@@ -264,7 +339,7 @@ def plan(words: list, duration: float, use_dupes: bool, use_llm: bool = True) ->
                 rules(phrases)
         except llm.LLMError as e:
             error = str(e)
-    pieces, cuts, shortened = pieces_from(phrases, duration, words)
+    pieces, cuts, shortened = pieces_from(phrases, duration, words, energy, extra_words)
     removed = [p for p in phrases if not p["keep"]]
     kept_s = sum(b - a for a, b in pieces)
     parts = []

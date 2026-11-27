@@ -136,7 +136,9 @@ class Dupes(Stage):
     name, title, live, needs = "dupes", "Дубли и паузы", "Выбираем лучший дубль", ("dupes",)
 
     def run(self, ctx):
-        return edit.plan(ctx.words(), ctx.source_info()["duration"], True, use_llm=ctx.use_llm)
+        energy = edit.energy_db(ctx.wav) if ctx.wav.exists() else None
+        return edit.plan(ctx.words(), ctx.source_info()["duration"], True, use_llm=ctx.use_llm,
+                         energy=energy, extra_words=ctx.words("clean"))
 
 
 def base_plan(ctx: Context) -> tuple[list, list]:

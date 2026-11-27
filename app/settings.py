@@ -54,7 +54,7 @@ class Settings(BaseSettings):
     memes_dir: Path = Path("/data/memes")
     embed_model_dir: Path = Path("/data/models/embed")
     embed_model: str = "USER-bge-m3"          # folder in embed_model_dir; chosen in TASK-03
-    meme_min_similarity: float = 0.45          # strict threshold before the judge
+    meme_min_similarity: float = 0.42          # threshold before the judge (TASK-03 eval)
 
     # accounts and balance
     signup_bonus_seconds: int = 3000
