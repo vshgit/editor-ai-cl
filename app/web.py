@@ -254,7 +254,21 @@ def plan_view(job: dict) -> dict:
     for x in src_track + out_track:
         x["pct"] = round(100 * x["w"] / scale, 3)
     rest = round(100 * (scale - total_out) / scale, 3)
-    cuts = [{"a": c["a"], "b": c["b"], "why": c["why"]} for c in d.get("cuts", [])]
+    by_id = {ph["id"]: ph for ph in d.get("phrases", [])}
+
+    def why(c):
+        ids = c.get("phrases") or []
+        if not ids:
+            return c["why"]
+        parts = []
+        for i in ids:
+            ph = by_id.get(i)
+            if ph:
+                t = ph["text"] if len(ph["text"]) <= 60 else ph["text"][:57] + "…"
+                parts.append(f"«{t}» — {ph.get('reason') or 'убрано'}")
+        return "; ".join(parts) or c["why"]
+
+    cuts = [{"a": c["a"], "b": c["b"], "why": why(c)} for c in d.get("cuts", [])]
     memes = [{"at": i["at"], "title": i["title"], "phrase": i["phrase"], "reason": i["reason"]}
              for i in inserts]
     mode = {"llm": "ИИ-судья", "rules": "правила (ИИ-проверка недоступна)",
