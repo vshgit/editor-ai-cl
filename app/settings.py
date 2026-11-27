@@ -49,7 +49,7 @@ class Settings(BaseSettings):
     llm_timeout_sec: float = 60.0
     llm_thinking: str = "low"
     llm_seed: int = 42                         # with temperature 0: as repeatable as the API allows
-    llm_max_output_tokens: int = 4096
+    llm_max_output_tokens: int = 16384     # TASK-04 markup of a 15-min video
 
     # memes
     memes_dir: Path = Path("/data/memes")

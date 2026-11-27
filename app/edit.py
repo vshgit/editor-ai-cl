@@ -1,8 +1,13 @@
-"""Takes and pauses: rules prepare candidates, the LLM judge picks what to keep, cuts are made
+"""Takes and pauses: the LLM marks up the transcript, rules are hints and the fallback; cuts are made
 only at ASR word boundaries, in the middle of pauses (TASK-01: a word end comes ~40 ms early).
 
+TASK-04: the LLM reads every numbered word and returns the edit markup (`markup.py`); the
+rules below only give it hints and are the fallback when the LLM is unavailable.
+
 Plan (stored as the stage result):
-  phrases  numbered phrases of the verbatim transcript, each with keep / reason / group
+  tokens   numbered words (verbatim + fillers heard only by the clean model)
+  phrases  units of the markup: runs of tokens, each with keep / reason / group / kind
+  groups   takes of one thought, the active and the hidden ones; fixes  names fixed in subtitles
   pieces   source time ranges that stay in the result, in order
   cuts     removed ranges with the reason
   mode     llm | rules | no_speech | off
@@ -14,7 +19,7 @@ import re
 
 from rapidfuzz import fuzz
 
-from . import llm
+from . import llm, markup
 
 PHRASE_GAP = 0.45      # a pause this long ends a phrase
 LONG_PAUSE = 0.6       # pauses longer than this are shortened
@@ -64,10 +69,11 @@ def phrases_from(words: list) -> list[dict]:
                 split.append(ws[start:k])
                 start = k
         split.append(ws[start:])
-    res = []
+    res, k = [], 1
     for i, ws in enumerate(split):
-        res.append({"id": i + 1, "start": ws[0][1], "end": ws[-1][2],
+        res.append({"id": i + 1, "start": ws[0][1], "end": ws[-1][2], "from": k, "to": k + len(ws) - 1,
                     "text": " ".join(w[0] for w in ws), "words": ws})
+        k += len(ws)
     return res
 
 
@@ -144,55 +150,6 @@ def rules(phrases: list[dict]) -> None:
         if 1 <= n <= len(takes):
             for k, q in enumerate(takes, 1):
                 q.update(keep=(k == n), reason="" if k == n else f"голосовая команда: берём {n}-й")
-
-
-SCHEMA = {
-    "type": "OBJECT",
-    "properties": {
-        "keep": {"type": "ARRAY", "items": {"type": "INTEGER"}},
-        "removed": {"type": "ARRAY", "items": {"type": "OBJECT", "properties": {
-            "id": {"type": "INTEGER"}, "reason": {"type": "STRING"}}, "required": ["id", "reason"]}},
-    },
-    "required": ["keep", "removed"],
-}
-
-
-def judge_prompt(phrases: list[dict]) -> str:
-    lines = []
-    for p in phrases:
-        hint = "оставить" if p["keep"] else f"убрать ({p['reason']})"
-        grp = f" [группа {p['group']}]" if p["group"] else ""
-        lines.append(f"{p['id']}. [{p['start']:.1f}–{p['end']:.1f} с]{grp} {p['text']}  → правила: {hint}")
-    return (
-        "Ты — монтажёр роликов блогера. Ниже дословная расшифровка сырого ролика, разбитая на "
-        "пронумерованные фразы. Блогер повторяет фразы (дубли), начинает и обрывает (фальстарты), "
-        "говорит служебные команды («стоп, заново», «берём первый»).\n"
-        "Задача: выбрать фразы, которые остаются в ролике, чтобы получился связный рассказ без "
-        "повторов. Правила:\n"
-        "- из нескольких дублей одной мысли оставь один — обычно последний полный и без запинок, "
-        "если блогер не сказал иначе;\n"
-        "- обрывки, фальстарты, оговорки и служебные команды — убрать;\n"
-        "- всё содержательное, что сказано один раз, — оставить, даже если это не дубль;\n"
-        "- не переставляй фразы и не придумывай новых; отвечай только номерами.\n"
-        "Подсказки правил ниже могут ошибаться — решай по смыслу.\n\n"
-        + "\n".join(lines)
-        + "\n\nОтветь по схеме: keep — номера фраз, которые остаются; removed — каждая убранная "
-          "фраза с короткой причиной по-русски (до 8 слов)."
-    )
-
-
-def apply_judge(phrases: list[dict], answer: dict) -> bool:
-    ids = {p["id"] for p in phrases}
-    keep = {i for i in answer.get("keep", []) if i in ids}
-    if not keep:
-        return False
-    reasons = {r.get("id"): (r.get("reason") or "").strip() for r in answer.get("removed", [])}
-    for p in phrases:
-        if p["id"] in keep:
-            p.update(keep=True, reason="")
-        else:
-            p.update(keep=False, reason=reasons.get(p["id"]) or p["reason"] or "убрано судьёй")
-    return True
 
 
 FRAME = 0.01        # energy frame, s
@@ -325,8 +282,29 @@ def assert_safe(pieces: list, phrases: list[dict]) -> None:
                 raise AssertionError(f"cut through word {w}")
 
 
+def hints(phrases: list[dict]) -> list[dict]:
+    """Rule hints for the LLM, one per line of the transcript (hints, not limits)."""
+    by_group = {}
+    for p in phrases:
+        if p["group"]:
+            by_group.setdefault(p["group"], []).append(p["id"])
+    out = []
+    for p in phrases:
+        h = []
+        if p["group"]:
+            others = [i for i in by_group[p["group"]] if i != p["id"]]
+            if others:
+                h.append("похожа на строки " + ", ".join(str(i) for i in others))
+        if not p["keep"] and p["reason"] and not p["reason"].startswith("дубль"):
+            h.append(p["reason"])
+        out.append({"from": p["from"], "to": p["to"], "hint": "; ".join(h)})
+    return out
+
+
 def plan(words: list, duration: float, use_dupes: bool, use_llm: bool = True,
          energy: list | None = None, extra_words: list | None = None) -> dict:
+    """The edit markup (ARCHITECTURE "Монтажная разметка") and the pieces of the result.
+    The LLM reads all numbered words and decides; rules are its hints and the fallback."""
     speech = sum(w[2] - w[1] for w in words)
     if not use_dupes:
         return {"mode": "off", "pieces": [[0.0, duration]], "cuts": [], "phrases": [],
@@ -334,32 +312,45 @@ def plan(words: list, duration: float, use_dupes: bool, use_llm: bool = True,
     if len(words) < MIN_WORDS or speech < MIN_SPEECH_S:
         return {"mode": "no_speech", "pieces": [[0.0, duration]], "cuts": [], "phrases": [],
                 "summary": "речи нет — не трогали"}
-    phrases = phrases_from(words)
+    tokens = markup.tokens_from(words, extra_words)
+    phrases = phrases_from(tokens)
     rules(phrases)
-    mode, usage, error = "rules", None, None
+    mode, usage, error, mk = "rules", None, None, None
     if use_llm:
         try:
-            answer, usage = llm.judge(judge_prompt(phrases), SCHEMA, purpose="takes")
-            if apply_judge(phrases, answer):
-                mode = "llm"
-            else:
-                error = "судья не оставил ни одной фразы"
-                rules(phrases)
+            answer, usage = llm.judge(markup.prompt(tokens, hints(phrases)), markup.SCHEMA,
+                                      purpose="takes")
+            v = markup.validate(answer, len(tokens))
+            keep = markup.tidy_keep(v["keep"], tokens)
+            if not keep:
+                raise markup.BadAnswer("nothing kept")
+            mk = markup.build(tokens, keep, v["groups"], v["removed"], v["fixes"])
+            mode = "llm"
         except llm.LLMError as e:
             error = str(e)
-    pieces, cuts, shortened = pieces_from(phrases, duration, words, energy, extra_words)
-    removed = [p for p in phrases if not p["keep"]]
+        except markup.BadAnswer as e:
+            error = f"ответ не по схеме: {e}"
+    if mk is None:
+        mk = markup.from_rules(tokens, phrases)
+    units = mk["units"]
+    pieces, cuts, shortened = pieces_from(units, duration, tokens, energy, extra_words)
+    hidden = sum(len(g["takes"]) - len(g["chosen"]) for g in mk["groups"])
+    other = sum(1 for u in units if not u["keep"] and u["kind"] != "take")
     kept_s = sum(b - a for a, b in pieces)
     parts = []
-    if removed:
-        parts.append(f"−{len(removed)} {plural(len(removed), 'фраза', 'фразы', 'фраз')}")
+    if hidden:
+        parts.append(f"−{hidden} {plural(hidden, 'дубль', 'дубля', 'дублей')}")
+    if other:
+        parts.append(f"−{other} {plural(other, 'оговорка', 'оговорки', 'оговорок')}")
     if shortened:
         parts.append(f"−{shortened} {plural(shortened, 'пауза', 'паузы', 'пауз')}")
     return {
         "mode": mode, "llm": usage, "llm_error": error,
-        "phrases": [{k: p[k] for k in ("id", "start", "end", "text", "keep", "reason", "group")}
-                    for p in phrases],
-        "pieces": pieces, "cuts": cuts, "takes_removed": len(removed),
+        "tokens": tokens,
+        "phrases": [{k: u[k] for k in ("id", "from", "to", "start", "end", "text", "keep", "reason",
+                                       "group", "kind")} for u in units],
+        "groups": mk["groups"], "fixes": mk["fixes"],
+        "pieces": pieces, "cuts": cuts, "takes_removed": hidden, "removed_other": other,
         "pauses_shortened": shortened, "kept_s": round(kept_s, 2),
         "summary": ", ".join(parts) or "без изменений",
     }
