@@ -153,14 +153,14 @@ def finish_upload(upload_id: str, path: str, size: int) -> None:
                       "WHERE id = %s AND status = 'uploaded'", (str(e), job["id"]))
         remove_source(path)
         return
+    try:  # a thumbnail for «Мои ролики», before the draft is "ready"; a failure never blocks it
+        render.thumbnail(Path(path), d, thumb_path(job["id"]))
+    except Exception as e:  # noqa: BLE001
+        log.warning("thumbnail job=%s failed: %s", job["id"], e)
     with tx() as c:
         c.execute("UPDATE jobs SET duration_s = %s, width = %s, height = %s, vcodec = %s "
                   "WHERE id = %s", (round(d["duration"], 3), d["width"], d["height"], d["vcodec"],
                                     job["id"]))
-    try:  # a thumbnail for «Мои ролики»; a failure here never blocks the draft
-        render.thumbnail(Path(path), d, thumb_path(job["id"]))
-    except Exception as e:  # noqa: BLE001
-        log.warning("thumbnail job=%s failed: %s", job["id"], e)
 
 
 def thumb_path(job_id) -> Path:
