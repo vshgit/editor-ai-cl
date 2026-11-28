@@ -132,8 +132,10 @@ GUIDE = """Ты — опытный монтажёр роликов блогер�
 10. Концовка. Прощаний и призывов (лайк, подписка, финальная шутка) бывает несколько — это \
 дубли: оставь одно прощание, связное и не обрубленное на середине мысли. Если в разных попытках \
 есть разные удачные части (в одной — призыв, в другой — шутка или отсылка к рассказу), собери \
-одно прощание из лучших частей, вырезав служебные вставки и оговорки; короткий обрывок или \
-нелогичная фраза вместо полного прощания — ошибка.
+одно прощание из лучших частей, вырезав служебные вставки и оговорки. Отсылка к рассказу \
+(цифра, факт, шутка из ролика) — самая ценная часть прощания, её сохраняй. Попытка с \
+нелогичным условием («подпишись, если не поставил лайк») — неудачная; короткий обрывок вместо \
+полного прощания — ошибка.
 11. Всё содержательное, сказанное один раз, остаётся. Не переставляй слова и строки, не \
 придумывай новых слов. Паузы не твоя забота — их укоротят отдельно.
 12. Проверка перед ответом: прочитай подряд только оставленное. Ни одна мысль не звучит дважды — \
@@ -257,12 +259,17 @@ def prefer_last_equal(keep: list, groups: list, removed: list, tokens: list) -> 
     out = list(keep)
     for g in groups:
         takes = g["takes"]
-        hits = [i for i, r in enumerate(out) if any((r[0], r[1]) == t for t in takes)]
-        inside = [i for i, r in enumerate(out) if any(t[0] <= r[0] and r[1] <= t[1] for t in takes)]
-        if len(hits) != 1 or len(inside) != 1:
-            continue                       # assembled or partial: the model's choice stands
-        i = hits[0]
+        # kept ranges of 3+ words are the chosen takes; a lone item number ("четвёртое") is not
+        inside = [i for i, r in enumerate(out) if r[1] - r[0] >= 2
+                  and any(t[0] <= r[0] and r[1] <= t[1] for t in takes)]
+        if len(inside) != 1:
+            continue                       # assembled from several takes: the model's choice stands
+        i = inside[0]
         a, b, gid = out[i]
+        own = next(t for t in takes if t[0] <= a and b <= t[1])
+        rest = [k for k in range(own[0], own[1] + 1) if not a <= k <= b]
+        if len(rest) > 2:
+            continue                       # only a part of the take was kept: a deliberate choice
         if any(m in range(b + 1, b + 4) for m in marked):
             continue
         text = _norm(_text(tokens, a, b))
@@ -281,7 +288,7 @@ def prefer_last_equal(keep: list, groups: list, removed: list, tokens: list) -> 
             mine = {w[:4] for w in text.split() if len(w) >= 4}
             covered = mine <= {w[:4] for w in ws if len(w) >= 4}
             return clean and covered and fuzz.token_set_ratio(text, o) >= 85 and len(ws) >= 5
-        later = [t for t in takes if t[0] > b and same(t)]
+        later = [t for t in takes if t[0] > own[1] and same(t)]
         if not later:
             continue
         na, nb = later[-1]

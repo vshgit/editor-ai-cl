@@ -147,3 +147,11 @@ def test_reordered_take_does_not_replace_one_with_more_content():
          "а съемки длились всего шесть месяцев и это самый быстрый фильм").split())]
     groups = [{"id": 1, "takes": [(1, 11), (12, 22)]}]
     assert markup.prefer_last_equal([(1, 11, 1)], groups, [], toks) == [(1, 11, 1)]
+
+
+def test_last_equal_take_with_number_in_first_take_and_filler_tail():
+    toks = [[w, i, i + 0.5] for i, w in enumerate(
+        "четвёртое кубрик снял много дублей кубрик снял много дублей да да кубрик снял много дублей".split())]
+    groups = [{"id": 1, "takes": [(1, 5), (6, 11), (12, 15)]}]
+    # the number from take 1 stays, the take kept without its "да да" tail is swapped for the last
+    assert markup.prefer_last_equal([(1, 1, 0), (6, 9, 1)], groups, [], toks) == [(1, 1, 0), (12, 15, 1)]
