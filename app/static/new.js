@@ -111,9 +111,17 @@
     $("[data-eta]").textContent = eta;
     $("[data-uploading]").hidden = st.paused || st.checking;
     $("[data-broken]").hidden = !st.paused;
-    if (st.paused) {
+    if (st.paused && st.stalled) {  // interrupted, and nobody else is writing: say it plainly
+      $("[data-eta]").textContent = "";
+      $("[data-broken-title]").textContent = "Загрузка не продолжилась";
+      $("[data-broken-text]").textContent = "Возможно, прервалась связь. Подождите немного и нажмите «Продолжить»: " +
+        "продолжим с места остановки — " + A.fmtMb(st.sent) + " уже на сервере. Пробуем снова автоматически.";
+      $("[data-resume]").textContent = "Продолжить";
+    } else if (st.paused) {
+      $("[data-broken-title]").textContent = "Соединение прервалось";
       $("[data-broken-text]").textContent = "Продолжим с места остановки — " + A.fmtMb(st.sent) +
         " уже на сервере. Пробуем снова автоматически.";
+      $("[data-resume]").textContent = "Продолжить сейчас";
     }
     renderSide();
   }
@@ -237,20 +245,85 @@
     return [file.name, file.size, file.lastModified].join("|");
   }
 
-  var otherTabTimer = null;
-  function showOtherTab() {
+  function sleep(ms) { return new Promise(function (res) { setTimeout(res, ms); }); }
+  function lookupFile(file) {
+    return A.api("GET", "/api/uploads-lookup?fp=" + encodeURIComponent(fingerprint(file)));
+  }
+
+  /* tusd answers ERR_UPLOAD_INTERRUPTED / LOCKED whenever any other request touched the
+     upload — a real second tab, but also a stale request of a slow connection. «Другая
+     вкладка» is said only when the server sees the upload growing without us (TASK-05). */
+  var VERIFY_MS = 4000;
+  var STALL_DELAYS = [5000, 10000, 20000, 30000];
+  var otherTabTimer = null, retryTimer = null;
+  async function verifyInterrupted() {
+    var file = st.file, a = null, b = null;
+    try { a = await lookupFile(file); } catch (e) { if (e.message === "auth") return; }
+    if (st.file !== file) return;
+    if (a && a.state !== "uploading") { explainGone(); return; }
+    await sleep(VERIFY_MS);
+    if (st.file !== file) return;
+    try { b = await lookupFile(file); } catch (e) { if (e.message === "auth") return; }
+    if (st.file !== file) return;
+    if (b && b.state !== "uploading") { explainGone(); return; }
+    if (a && b && b.offset > a.offset) {
+      clientLog("verify", 0, "other tab: " + a.offset + " -> " + b.offset);
+      showOtherTab(b.offset);
+      return;
+    }
+    clientLog("verify", 0, "stalled at " + (b || a || {}).offset);
+    showStalled(b || a);
+  }
+
+  function showStalled(found) {
+    clearInterval(otherTabTimer);
+    if (found && found.offset != null && st.file) {
+      st.sent = found.offset; st.pct = st.file.size ? (found.offset / st.file.size) * 100 : 0;
+    }
+    st.stalled = true; st.paused = true; st.checking = false;
+    st.srvOffset = found && found.offset != null ? found.offset : st.sent;
+    show("transfer"); renderTransfer();
+    scheduleRetry();
+  }
+  /* automatic retries with a pause: our next request frees tusd's lock of a stale one */
+  function scheduleRetry() {
+    clearTimeout(retryTimer);
+    var file = st.file, up = st.upload;
+    if (!file || !up) return;
+    st.retryN = (st.retryN || 0) + 1;
+    var d = STALL_DELAYS[Math.min(st.retryN - 1, STALL_DELAYS.length - 1)];
+    retryTimer = setTimeout(async function () {
+      if (st.file !== file || st.upload !== up || !st.paused) return;
+      var f = null;
+      try { f = await lookupFile(file); } catch (e) { if (e.message === "auth") return; }
+      if (st.file !== file || st.upload !== up || !st.paused) return;
+      if (f && f.state !== "uploading") { explainGone(); return; }
+      if (f && st.srvOffset != null && f.offset > st.srvOffset) { showOtherTab(f.offset); return; }
+      if (f) st.srvOffset = f.offset;
+      up.abort().then(function () { up.start(); });
+    }, d);
+  }
+
+  function showOtherTab(offset) {
+    clearTimeout(retryTimer);
+    st.stalled = false;
     showError("Эту загрузку продолжает другая вкладка",
       "Файл не потерян: следите за загрузкой в той вкладке или откройте «Мои ролики».",
       "В этой вкладке загрузка остановлена.", { wait: "Загрузка идёт в другой вкладке" });
-    // Б8: keep the message true — follow what the other tab does with the upload
+    // Б8: keep the message true — follow what the other tab does with the upload;
+    // if it stops growing for 30 s, the upload is continued here
     clearInterval(otherTabTimer);
-    var file = st.file;
+    var file = st.file, last = offset, still = 0;
     otherTabTimer = setInterval(async function () {
       if (st.mode !== "error" || st.file !== file) { clearInterval(otherTabTimer); return; }
       var found;
-      try { found = await A.api("GET", "/api/uploads-lookup?fp=" + encodeURIComponent(fingerprint(file))); }
+      try { found = await lookupFile(file); }
       catch (e) { return; }
-      if (found.state === "uploading") return;
+      if (found.state === "uploading") {
+        if (last == null || found.offset > last) { last = found.offset; still = 0; return; }
+        if (++still >= 6) { st.retryN = 0; showStalled(found); }
+        return;
+      }
       clearInterval(otherTabTimer);
       if (found.state === "draft") { location.href = "/videos/" + found.job_id + "?already=1"; return; }
       showError("Загрузку отменили в другой вкладке",
@@ -263,7 +336,7 @@
     var found = { state: "none" };
     try { found = await A.api("GET", "/api/uploads-lookup?fp=" + encodeURIComponent(fingerprint(st.file))); }
     catch (e) { if (e.message === "auth") return; }
-    if (found.state === "uploading") { showOtherTab(); return; }
+    if (found.state === "uploading") { showStalled(found); return; }  // not proven to be another tab
     if (found.state === "draft") {  // finished in another tab
       location.href = "/videos/" + found.job_id + "?already=1";
       return;
@@ -329,6 +402,7 @@
         if (!st.startedAt) st.startedAt = Date.now();
         st.sent = sent; st.pct = total ? (sent / total) * 100 : 0;
         st.paused = false;
+        if (st.stalled || st.retryN) { st.stalled = false; st.retryN = 0; clearTimeout(retryTimer); }
         renderTransfer();
       },
       onError: function (err) {
@@ -339,8 +413,10 @@
           var raw = "";
           try { raw = res.getBody() || ""; } catch (e) { raw = ""; }
           // Б3: the same upload continued in another tab (tusd interrupts this request)
+          // TASK-05: or by a stale request of this browser — check before saying «другая вкладка»
           if (/ERR_UPLOAD_INTERRUPTED|ERR_MISMATCHED_OFFSET|ERR_UPLOAD_LOCKED/.test(raw) || s === 409 || s === 423) {
-            showOtherTab();
+            st.paused = true; st.stalled = true; renderTransfer();
+            verifyInterrupted();
             return;
           }
           // Б8: 403 — the upload is not "uploading" any more: continued, finished or cancelled elsewhere
@@ -363,6 +439,7 @@
           return;
         }
         st.paused = true; renderTransfer();  // network: keep the file, offer "Продолжить сейчас"
+        scheduleRetry();                       // and keep «Пробуем снова автоматически» true
       },
       onSuccess: function () {
         st.uploadId = up.url.split("/").filter(Boolean).pop();
@@ -430,12 +507,14 @@
     var v = findLeftover();
     if (!v) return;
     try {
-      var r = await fetch(v.uploadUrl, { method: "HEAD", headers: { "Tus-Resumable": "1.0.0" }, credentials: "same-origin" });
-      if (!r.ok) {  // finished, replaced or expired: forget it
-        try { localStorage.removeItem(v._key); } catch (e) { /* ignore */ }
+      // TASK-05: ask the app, never tusd — a HEAD here interrupts the same upload going on in
+      // another tab (tusd hands the lock to the newest request), which then said «другая вкладка»
+      var r = v.metadata.fp ? await A.api("GET", "/api/uploads-lookup?fp=" + encodeURIComponent(v.metadata.fp)) : null;
+      if (!r || r.state !== "uploading" || r.url !== v.uploadUrl.replace(/^https?:\/\/[^/]+/, "")) {
+        try { localStorage.removeItem(v._key); } catch (e) { /* ignore */ }  // finished, replaced or expired
         return;
       }
-      var off = Number(r.headers.get("Upload-Offset") || 0);
+      var off = Number(r.offset || 0);
       var hint = $("[data-resume-hint]");
       $("[data-resume-name]").textContent = v.metadata.filename;
       $("[data-resume-done]").textContent = A.fmtMb(off) + " из " + A.fmtMb(v.size);
@@ -490,6 +569,7 @@
   });
   $("[data-resume]").addEventListener("click", function () {
     if (!st.upload) return;
+    clearTimeout(retryTimer);
     st.upload.abort().then(function () { st.paused = false; renderTransfer(); st.upload.start(); });
   });
   window.addEventListener("online", function () {
