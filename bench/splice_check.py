@@ -86,7 +86,9 @@ def av(path):
 
 res["outputs"] = {p.name: av(p) for p in (out / "result-subs.mp4", clean) if p.exists()}
 srt = out / "result.srt"
-if srt.exists():
+if srt.exists() and not srt.read_text(encoding="utf-8").strip():
+    res["srt"] = {"events": 0, "parses": True, "first": []}  # no speech: an empty .srt
+elif srt.exists():
     run(["ffmpeg", "-v", "error", "-i", str(srt), "-f", "srt", "-"])  # raises if it does not parse
     blocks = [b for b in srt.read_text(encoding="utf-8").split("\n\n") if b.strip()]
     res["srt"] = {"events": len(blocks), "parses": True, "first": blocks[0].splitlines()[1:]}
