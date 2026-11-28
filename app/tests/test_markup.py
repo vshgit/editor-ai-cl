@@ -116,6 +116,9 @@ def test_subtitle_fix_keeps_times_and_cards_have_no_final_period():
     texts = [e["text"] for e in subs.events(w2, [[0, 10]], [])]
     assert texts[:2] == ["И Заводной апельсин", "Топ-5 фактов"]   # first word of the video
     assert not any(t.endswith(".") and not t.endswith("...") for t in texts)
+    # the text is right already (the model "fixed" a correct word): nothing to show
+    _, applied = subs.apply_fixes(w, [{"start": 2.6, "end": 3.4, "right": "Топ-5 фактов"}])
+    assert applied == []
 
 
 def test_near_identical_takes_keep_the_last_unless_marked():

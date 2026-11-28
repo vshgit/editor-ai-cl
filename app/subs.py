@@ -54,6 +54,8 @@ def apply_fixes(words: list, fixes: list | None) -> tuple[list, list]:
             repl = [[t, round(a + k * step, 3), round(a + (k + 1) * step, 3)] for k, t in enumerate(new)]
         repl[-1][0] = repl[-1][0].rstrip(".,!?…:;") + tail
         words[idx[0]:idx[-1] + 1] = repl
+        if [w[0] for w in old] == [w[0] for w in repl]:
+            continue  # the text was right already: nothing to show on «Готово»
         applied.append({"was": " ".join(w[0] for w in old), "now": " ".join(w[0] for w in repl),
                         "start": a, "end": b})
     return words, applied

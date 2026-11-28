@@ -298,7 +298,7 @@ def plan_view(job: dict) -> dict:
         groups.append({"at": first["start"], "thought": clean_reason(g.get("thought") or "") or first["text"][:40],
                        "takes": f"{n} {plural(n, 'попытка', 'попытки', 'попыток')}", "took": took,
                        "reason": clean_reason(g.get("reason") or "")})
-    fixes = [f for f in ((r.get("subs") or {}).get("fixes") or [])]
+    fixes = [f for f in ((r.get("subs") or {}).get("fixes") or []) if f.get("was") != f.get("now")]
     mode = {"llm": "ИИ", "rules": "правила (ИИ-проверка недоступна)",
             "no_speech": "речи нет — не резали", "off": "выключено"}.get(d.get("mode"), "")
     return {"src": src_track, "out": out_track, "rest": rest, "cuts": cuts, "memes": memes,

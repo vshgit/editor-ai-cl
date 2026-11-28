@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # TASK-05: a ~10-minute test clip spliced from the speech samples (scenario 1 timing and economics,
-# not for montage quality). Vertical sources only, normalised to 1080x1920 30 fps H.264, trimmed to 600 s.
-# usage: bench/make_splice10.sh OUT.mp4 s03.mp4 s06.mp4 s05.mp4 [more ...]   (the first is repeated at the end)
+# not for montage quality), normalised to 1080x1920 30 fps H.264, trimmed to 600 s.
+# Horizontal sources get black bars. REPEAT_FIRST=1 repeats the first source at the end (the first
+# TASK-05 run; the LLM then treats the repeat as takes of the same thoughts — not representative).
+# usage: [REPEAT_FIRST=1] bench/make_splice10.sh OUT.mp4 SRC.mp4 [SRC.mp4 ...]
 set -euo pipefail
 out=$1; shift
-srcs=("$@" "$1")
+srcs=("$@")
+[ "${REPEAT_FIRST:-0}" = 1 ] && srcs+=("$1")
 args=(); f=""
 for i in "${!srcs[@]}"; do
   args+=(-i "${srcs[$i]}")
