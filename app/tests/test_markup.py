@@ -112,7 +112,7 @@ def test_subtitle_fix_keeps_times_and_cards_have_no_final_period():
          ["Топ-5", 2.6, 2.9], ["фактов.", 3.0, 3.4], ["Ну.", 4.0, 4.2], ["Да.", 4.3, 4.5]]
     w2, applied = subs.apply_fixes(w, [{"start": 1.3, "end": 2.3, "right": "Заводной апельсин"}])
     assert [x[1:] for x in w2] == [x[1:] for x in w]
-    assert applied == [{"was": "Золотой Апельсин.", "now": "Заводной апельсин."}]
+    assert applied == [{"was": "Золотой Апельсин.", "now": "Заводной апельсин.", "start": 1.3, "end": 2.3}]
     texts = [e["text"] for e in subs.events(w2, [[0, 10]], [])]
     assert texts[:2] == ["И Заводной апельсин", "Топ-5 фактов"]   # first word of the video
     assert not any(t.endswith(".") and not t.endswith("...") for t in texts)
