@@ -134,6 +134,7 @@ h1.h1-big { margin: 8px 0 0; font-family: var(--head); font-weight: 500; font-si
 .ph-phone { width: 240px; height: 426px; border-radius: 12px; background: #1A1A1E; position: relative; overflow: hidden; }
 .ph-phone::before { content: ""; position: absolute; top: 110px; left: 50%; transform: translateX(-50%); width: 70px; height: 70px; border-radius: 50%; background: #2E2E34; }
 .ph-phone::after { content: ""; position: absolute; top: 150px; left: 50%; transform: translateX(-50%); width: 116px; height: 150px; border-radius: 58px 58px 18px 18px; background: #26262B; }
+.uploaded-bar .up-thumb { display: none; width: 36px; height: 64px; border-radius: 6px; }
 .uploaded-bar { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; padding: 14px 18px; border-top: 1px solid var(--line); }
 .resume-hint { margin: 0 18px 18px; background: var(--surface-3); border-radius: 14px; padding: 14px 16px; font-size: 14px; line-height: 1.5; color: var(--text-2); }
 
@@ -372,6 +373,7 @@ h1.h1-big { margin: 8px 0 0; font-family: var(--head); font-weight: 500; font-si
   .panel-foot { padding-top: 12px; gap: 6px; }
   .panel-foot .btn { margin-top: 6px; padding: 14px; }
   .uploaded-wrap .preview { display: none; }
+  .uploaded-bar .up-thumb { display: block; }
   .uploaded-bar { border-top: 0; padding: 12px; }
   .clap-cells > div { flex: 1 1 0; min-width: 0; padding: 8px 10px; }
   .clap-cells > div:first-child { flex: 1.6 1 0; }
@@ -522,7 +524,7 @@ h1.h1-big { margin: 8px 0 0; font-family: var(--head); font-weight: 500; font-si
 .plan-track .seg.rest { background: transparent; }
 .plan-why { margin-top: 4px; font-family: var(--ui); font-size: 13px; color: var(--text-2); }
 .plan-why summary { cursor: pointer; color: var(--muted); padding: 6px 0; }
-.plan-why ul { margin: 6px 0 0; padding-left: 18px; max-height: 220px; overflow: auto; }
+.plan-why ul { margin: 6px 0 0; padding-left: 18px; }
 .plan-why li { margin: 4px 0; line-height: 1.45; }
 .dl-alt { color: var(--text); border: 1px solid var(--line-strong); }
 .dl-alt small { color: var(--muted); }

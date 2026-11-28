@@ -56,6 +56,17 @@ def one_script(word: str) -> bool:
     return cyr in (0, len(letters))
 
 
+WORD_NUMS = re.compile(r"\s*\(?\b(?:слов[аоу]?\s+|№\s*)?\d+\s*[–—-]\s*\d+\b\)?"
+                       r"|\s*\b(?:перед|после|слово|слова)\s+\d+\b")
+
+
+def clean_reason(text: str) -> str:
+    """Reasons are shown on «Готово»: drop the model's word numbers ("попытка 195–204")."""
+    t = WORD_NUMS.sub("", text or "")
+    t = re.sub(r"\s+([,.;:!?])", r"\1", re.sub(r"\s{2,}", " ", t)).strip()
+    return t
+
+
 def _norm(t: str) -> str:
     t = t.lower().replace("ё", "е")
     return re.sub(r"[^\w\s-]", "", t).strip("- ")
@@ -222,9 +233,9 @@ def validate(answer: dict, n: int) -> dict:
         if len(takes) < 2 or any(t2[0] <= t1[1] for t1, t2 in zip(takes, takes[1:])):
             continue
         groups.append({"id": int(g.get("id") or len(groups) + 1),
-                       "thought": str(g.get("thought") or "").strip()[:80],
+                       "thought": clean_reason(str(g.get("thought") or ""))[:80],
                        "takes": [(a, b) for a, b, _ in takes],
-                       "reason": str(g.get("reason") or "").strip()[:160]})
+                       "reason": clean_reason(str(g.get("reason") or ""))[:160]})
     removed = []
     for it in answer.get("removed") or []:
         try:
@@ -232,7 +243,7 @@ def validate(answer: dict, n: int) -> dict:
         except (KeyError, TypeError, ValueError):
             continue
         if 1 <= a <= b <= n:
-            removed.append((a, b, str(it.get("why") or "").strip()[:60]))
+            removed.append((a, b, clean_reason(str(it.get("why") or ""))[:60]))
     fixes = []
     for it in answer.get("fixes") or []:
         try:

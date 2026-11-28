@@ -153,7 +153,7 @@
     });
   }
   function setPreview(src) {
-    $$(".file-thumb, .preview").forEach(function (el) {
+    $$(".file-thumb, .preview").forEach(function (el) {  // incl. the phone's row thumb
       var img = el.querySelector("img.pv");
       if (!src) {
         if (img) el.removeChild(img);

@@ -18,6 +18,7 @@ from fastapi.templating import Jinja2Templates
 
 from . import accounts, jobs, ledger, pipeline
 from .edit import plural
+from .markup import clean_reason
 from .accounts import User
 from .db import migrate, tx
 from .settings import get_settings
@@ -278,7 +279,7 @@ def plan_view(job: dict) -> dict:
             ph = by_id.get(i)
             if ph:
                 t = ph["text"] if len(ph["text"]) <= 60 else ph["text"][:57] + "…"
-                parts.append(f"«{t}» — {ph.get('reason') or 'убрано'}")
+                parts.append(f"«{t}» — {clean_reason(ph.get('reason') or '') or 'убрано'}")
         return "; ".join(parts) or c["why"]
 
     cuts = [{"a": c["a"], "b": c["b"], "why": why(c)} for c in d.get("cuts", [])]
@@ -294,9 +295,9 @@ def plan_view(job: dict) -> dict:
         else:
             took = "все убраны"
         first = next((t for t in g["takes"] if t["active"]), g["takes"][0])
-        groups.append({"at": first["start"], "thought": g.get("thought") or first["text"][:40],
+        groups.append({"at": first["start"], "thought": clean_reason(g.get("thought") or "") or first["text"][:40],
                        "takes": f"{n} {plural(n, 'попытка', 'попытки', 'попыток')}", "took": took,
-                       "reason": g.get("reason") or ""})
+                       "reason": clean_reason(g.get("reason") or "")})
     fixes = [f for f in ((r.get("subs") or {}).get("fixes") or [])]
     mode = {"llm": "ИИ", "rules": "правила (ИИ-проверка недоступна)",
             "no_speech": "речи нет — не резали", "off": "выключено"}.get(d.get("mode"), "")

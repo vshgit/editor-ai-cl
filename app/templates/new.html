@@ -88,6 +88,7 @@
       <div data-state="uploaded" hidden class="uploaded-wrap">
         <div class="preview"><div class="ph-phone" aria-hidden="true"></div></div>
         <div class="uploaded-bar">
+          <div class="file-thumb up-thumb" aria-hidden="true"></div>
           <div class="minw0">
             <div class="file-name" data-up-name>{{ job.filename if job else '' }}</div>
             <div class="file-meta"><span data-up-meta></span> · <span class="ok">загружено</span></div>
@@ -137,4 +138,4 @@
   </form>
 </dialog>
 {% endblock %}
-{% block scripts %}<script src="/static/vendor/tus-4.3.1.min.js"></script><script src="/static/new.js?v=10"></script>{% endblock %}
+{% block scripts %}<script src="/static/vendor/tus-4.3.1.min.js"></script><script src="/static/new.js?v=11"></script>{% endblock %}

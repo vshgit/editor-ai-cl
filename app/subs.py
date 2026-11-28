@@ -63,6 +63,12 @@ def events(words: list, pieces: list, inserts: list) -> list[dict]:
     mapped, prev, prev_piece = [], None, None
     for text, a, b in clean_words(words):
         ma, mb = map_time(a, pieces, inserts), map_time(b, pieces, inserts)
+        if ma is None and mb is not None:
+            # ASR word starts come early ("Ставь" 288.48, the piece starts at 288.515): the word
+            # is in the video, start it at the cut
+            ps = next((pa for pa, pb in pieces if pa - 1e-6 <= b <= pb + 1e-6), None)
+            if ps is not None and ps - a < 0.12:
+                ma = map_time(ps, pieces, inserts)
         if ma is not None and mb is None:
             # the clean model's word end runs a little past the cut ("Rain." 227.56-228.2):
             # the word is still in the video, end it at the cut
@@ -73,7 +79,7 @@ def events(words: list, pieces: list, inserts: list) -> list[dict]:
             continue  # the word (or part of it) was cut
         if (prev is None or re.search(r"[.!?…]$", prev)) and text[:1].islower():
             text = text[:1].upper() + text[1:]   # a cut removed the capitalized word before it
-        piece = _piece_end(a, pieces)
+        piece = _piece_end(a, pieces) or _piece_end(b, pieces)
         if mapped and piece != prev_piece and text[:1].isupper() and not re.search(r"[.!?…]$", prev):
             # a joint of two takes: the next one starts a sentence ("подпишись, Не жди" -> ". Не")
             mapped[-1][0] = re.sub(r"[,;:]?$", ".", mapped[-1][0], count=1)

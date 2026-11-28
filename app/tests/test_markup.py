@@ -161,3 +161,14 @@ def test_sentence_start_after_a_joint_ends_the_previous_card():
     w = [["и", 0.0, 0.2], ["подпишись,", 0.3, 0.7], ["Камон.", 1.0, 1.4], ["Не", 2.0, 2.1], ["жди", 2.2, 2.4]]
     texts = [e["text"] for e in subs.events(w, [[0, 0.8], [1.9, 2.6]], [])]
     assert texts == ["И подпишись", "Не жди"]
+
+
+def test_word_starting_just_before_the_cut_stays_in_subtitles():  # qa Б1
+    w = [["Ставь", 288.48, 288.78], ["лайк,", 288.80, 289.1], ["если", 289.16, 289.3]]
+    assert subs.events(w, [[288.515, 290.0]], [])[0]["text"].startswith("Ставь")
+
+
+def test_reasons_have_no_word_numbers():  # qa Б2
+    assert markup.clean_reason("Выбрана последняя полная попытка 35–45.") == "Выбрана последняя полная попытка."
+    assert markup.clean_reason("Отметка 'было' перед 300 относится к попытке (293-299)") == \
+        "Отметка 'было' относится к попытке"
