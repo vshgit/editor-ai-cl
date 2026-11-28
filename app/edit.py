@@ -345,7 +345,8 @@ def plan(words: list, duration: float, use_dupes: bool, use_llm: bool = True,
     if use_llm:
         try:
             answer, usage = llm.judge(markup.prompt(tokens, hints(phrases)), markup.SCHEMA,
-                                      purpose="takes", thinking=get_settings().llm_thinking_takes or None)
+                                      purpose="takes", thinking=get_settings().llm_thinking_takes or None,
+                                      timeout=get_settings().llm_timeout_takes_sec)
             raw = answer
             v = markup.validate(answer, len(tokens))
             keep = markup.tidy_keep(markup.prefer_last_equal(v["keep"], v["groups"], v["removed"],

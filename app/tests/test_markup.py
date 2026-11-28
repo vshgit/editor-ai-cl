@@ -16,7 +16,7 @@ def words_of(*phrases):
 
 
 def fake(answer):
-    def judge(prompt, schema, *, purpose, thinking=None):
+    def judge(prompt, schema, *, purpose, thinking=None, timeout=None):
         judge.prompt = prompt
         return answer, {"purpose": purpose, "prompt_tokens": 1, "output_tokens": 1}
     return judge

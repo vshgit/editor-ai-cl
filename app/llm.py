@@ -23,10 +23,12 @@ class LLMError(Exception):
     pass
 
 
-def judge(prompt: str, schema: dict, *, purpose: str, thinking: str | None = None) -> tuple[dict, dict]:
+def judge(prompt: str, schema: dict, *, purpose: str, thinking: str | None = None,
+          timeout: float | None = None) -> tuple[dict, dict]:
     """One structured call. Returns (answer, usage). Raises LLMError."""
     s = get_settings()
     thinking = thinking or s.llm_thinking
+    timeout = timeout or s.llm_timeout_sec
     if not s.gemini_api_key:
         raise LLMError("no API key")
     body = {"contents": [{"role": "user", "parts": [{"text": prompt}]}],
@@ -42,7 +44,7 @@ def judge(prompt: str, schema: dict, *, purpose: str, thinking: str | None = Non
                                               "Content-Type": "application/json"})
         t0 = time.perf_counter()
         try:
-            with urllib.request.urlopen(req, timeout=s.llm_timeout_sec) as r:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
                 data = json.loads(r.read())
         except urllib.error.HTTPError as e:
             last = f"HTTP {e.code}"
