@@ -31,6 +31,8 @@ EOF
 
 if [[ -f "$DATA_DIR/models/embed/USER-bge-m3/REVISION" ]]; then
   echo "ok embeddings already there: $(cat "$DATA_DIR/models/embed/USER-bge-m3/REVISION")"
-else
+elif [[ -w "$DATA_DIR/models/embed" ]]; then
   deploy/fetch-embed.sh "$EMBED_REPO" "$EMBED_REV"
+else  # init-data.sh gives models/ to uid 1000 (the containers' user); the admin may be someone else
+  sudo -u '#1000' env DATA_DIR="$DATA_DIR" deploy/fetch-embed.sh "$EMBED_REPO" "$EMBED_REV"
 fi

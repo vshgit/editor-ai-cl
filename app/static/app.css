@@ -516,15 +516,20 @@ h1.h1-big { margin: 8px 0 0; font-family: var(--head); font-weight: 500; font-si
   .err-actions { margin-top: 10px; justify-content: flex-start; }
   .err-actions .btn, .err-actions .btn-ghost { padding: 10px 14px; font-size: 14px; min-height: 40px; }
 }
-.drop-note { margin-top: 6px; font-size: 14px; color: var(--muted); }
-.err-actions { margin-top: 22px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
-.err-actions .btn-ghost { font-size: 15px; font-weight: 600; padding: 14px 22px; border-radius: 12px; }
-.drop.error .drop-sub { max-width: 520px; line-height: 1.5; }
-.drop.error .req { margin-top: 20px; }
 @media (max-width: 640px) {
-  .drop-note { font-size: 13px; margin-top: 4px; }
-  .err-actions { margin-top: 10px; justify-content: flex-start; }
-  .err-actions .btn, .err-actions .btn-ghost { padding: 10px 14px; font-size: 14px; min-height: 40px; }
+  /* errors, interrupted upload: fit 844 px (the desktop .req margin above wins otherwise) */
+  .drop.error { margin: 0; border-radius: 16px; padding: 12px 14px; }
+  .drop.error .req { margin-top: 8px; }
+  .opt { padding: 10px 2px; }
+  .broken { gap: 10px; padding: 10px 12px; }
+  .broken .btn { flex: none; padding: 10px; }
+  .broken span span { line-height: 1.35; }
+  /* paused: the "N MB of M" line repeats the message below it */
+  .paused .bar-meta { display: none; }
+  .broken { margin-top: 8px; }
+  .transfer { padding: 12px 14px; }
+  .panel-in { padding: 12px 14px; }
+  .desk { gap: 12px; margin-top: 12px; }
 }
 .clap.failed .live { color: var(--paper-ink); }
 .clap.failed .clap-bar .track > div { background: #B3261E; }
