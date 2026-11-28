@@ -99,7 +99,8 @@ def test_fixes_names_only_and_every_occurrence(monkeypatch):
                         ("снова золотной апельсин", 5.0))
     ans = {"groups": [], "keep": [{"from": 1, "to": 10, "group": 0}], "removed": [],
            "fixes": [{"from": 1, "to": 2, "text": "Заводной апельсин"},
-                     {"from": 6, "to": 6, "text": "Третье"}]}
+                     {"from": 6, "to": 6, "text": "Третье"},
+                     {"from": 3, "to": 3, "text": "Кубcollectрика"}]}
     monkeypatch.setattr(llm, "judge", fake(ans))
     p = edit.plan(words, 8.0, True)
     assert [(f["from"], f["to"], f["right"]) for f in p["fixes"]] == [

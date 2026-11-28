@@ -49,6 +49,13 @@ SCHEMA = {
 }
 
 
+def one_script(word: str) -> bool:
+    """A real name is written in one alphabet: "Малкоcollectму" is a broken answer."""
+    letters = [c for c in word if c.isalpha()]
+    cyr = sum(1 for c in letters if "а" <= c.lower() <= "я" or c.lower() == "ё")
+    return cyr in (0, len(letters))
+
+
 def _norm(t: str) -> str:
     t = t.lower().replace("ё", "е")
     return re.sub(r"[^\w\s-]", "", t).strip("- ")
@@ -232,7 +239,8 @@ def validate(answer: dict, n: int) -> dict:
             continue
         text = re.sub(r"\s+", " ", str(it.get("text") or "")).strip()
         if 1 <= a <= b <= n and b - a < 6 and 0 < len(text) <= 60 and not all(
-                NUMBER_RX.match(_norm(w)) for w in text.split()):
+                NUMBER_RX.match(_norm(w)) for w in text.split()) and all(
+                one_script(w) for w in text.split()):
             fixes.append((a, b, text))
     gids = {g["id"] for g in groups}
     return {"keep": [(a, b, int(it.get("group") or 0) if int(it.get("group") or 0) in gids else 0)
