@@ -184,6 +184,16 @@ class Subs(Stage):
         words = ctx.words("clean") or ctx.words()
         words, fixed = subs.apply_fixes(words, (ctx.results.get("dupes") or {}).get("fixes"))
         evs = subs.events(words, pieces, [(i["after"], i["duration"]) for i in inserts])
+        # «Исправлено в субтитрах»: only what is in the video, each fix once, without quotes
+        seen, shown = set(), []
+        for f in fixed:
+            if edit.map_time(f["start"], pieces) is None and edit.map_time(f["end"], pieces) is None:
+                continue
+            key = (f["was"].strip(" .,«»\"").lower(), f["now"].strip(" .,«»\""))
+            if key not in seen:
+                seen.add(key)
+                shown.append({"was": key[0] and f["was"].strip(" .,«»\""), "now": key[1]})
+        fixed = shown
         p = ctx.results["prepare"]
         subs.write_ass(evs, ctx.file("subs.ass"), p["out_width"], p["out_height"])
         subs.write_srt(evs, ctx.srt)

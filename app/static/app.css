@@ -374,6 +374,7 @@ h1.h1-big { margin: 8px 0 0; font-family: var(--head); font-weight: 500; font-si
   .panel-foot .btn { margin-top: 6px; padding: 14px; }
   .uploaded-wrap .preview { display: none; }
   .uploaded-bar .up-thumb { display: block; }
+  .uploaded-bar .up-thumb + .minw0 { flex: 1; }
   .uploaded-bar { border-top: 0; padding: 12px; }
   .clap-cells > div { flex: 1 1 0; min-width: 0; padding: 8px 10px; }
   .clap-cells > div:first-child { flex: 1.6 1 0; }
