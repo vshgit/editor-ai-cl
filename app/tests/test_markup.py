@@ -16,7 +16,7 @@ def words_of(*phrases):
 
 
 def fake(answer):
-    def judge(prompt, schema, *, purpose):
+    def judge(prompt, schema, *, purpose, thinking=None):
         judge.prompt = prompt
         return answer, {"purpose": purpose, "prompt_tokens": 1, "output_tokens": 1}
     return judge
@@ -144,5 +144,5 @@ def test_reordered_take_does_not_replace_one_with_more_content():
     toks = [[w, i, i + 0.5] for i, w in enumerate(
         ("пятый факт съемки длились всего шесть месяцев это самый быстрый фильм "
          "а съемки длились всего шесть месяцев и это самый быстрый фильм").split())]
-    groups = [{"id": 1, "takes": [(1, 11), (12, 23)]}]
+    groups = [{"id": 1, "takes": [(1, 11), (12, 22)]}]
     assert markup.prefer_last_equal([(1, 11, 1)], groups, [], toks) == [(1, 11, 1)]
