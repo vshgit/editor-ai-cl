@@ -212,7 +212,11 @@
       return showError("Файл " + A.fmtGb(file.size) + " — максимум " + Math.round(MAX_BYTES / Math.pow(1024, 3)) + " ГБ",
         "Снимите в 1080p или сожмите файл.", NOT_STARTED);
     }
+    // the file is taken: show the usual «загружаем…» right away, while the duration is read and
+    // the server says whether the same file is already going on in another tab (owner, TASK-05)
+    show("transfer"); renderTransfer();
     st.duration = await probeDuration(file);
+    if (st.file !== file) return;
     if (st.duration && st.duration > MAX_SEC + 0.5) {
       return showError("Ролик " + A.fmtTc(st.duration) + " — максимум " + Math.round(MAX_SEC / 60) + " минут",
         "Обрежьте ролик или разделите его на части.", NOT_STARTED);

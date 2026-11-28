@@ -167,8 +167,9 @@ def places(phrases: list[dict], pieces: list, words: list) -> list[dict]:
 SCHEMA = {
     "type": "OBJECT",
     "properties": {"choices": {"type": "ARRAY", "items": {"type": "OBJECT", "properties": {
-        "slot": {"type": "INTEGER"}, "meme": {"type": "STRING"}, "reason": {"type": "STRING"}},
-        "required": ["slot", "meme", "reason"]}}},
+        "slot": {"type": "INTEGER"}, "meme": {"type": "STRING"}, "confidence": {"type": "NUMBER"},
+        "reason": {"type": "STRING"}},
+        "required": ["slot", "meme", "confidence", "reason"]}}},
     "required": ["choices"],
 }
 
@@ -182,13 +183,17 @@ def judge_prompt(slots: list[dict]) -> str:
         blocks.append(f"Место {s_['slot']}. Перед этим: «{s_['context']}». Фраза: «{s_['phrase']}».\n"
                       f"   Кандидаты:\n{cands}")
     return (
-        "Ты — монтажёр роликов блогера. После некоторых фраз можно вставить короткий видеомем — "
-        "реакцию на сказанное (панчлайн, неловкость, удивление). Лучше не вставить ничего, чем "
-        "вставить не к месту: мем должен прямо подходить к смыслу и эмоции фразы, а не просто "
-        "совпадать по словам. Для каждого места выбери id одного кандидата или «none».\n\n"
+        "Ты — монтажёр динамичных роликов блогера. После фраз можно вставить короткий видеомем — "
+        "реакцию на сказанное: шутку, иронию, неловкость, удивление, восторг, досаду, преувеличение. "
+        "Мем подходит, если он передаёт эмоцию или реакцию зрителя на фразу; буквально совпадать "
+        "по словам не нужно. Не подходит — если противоречит смыслу или настроению (например, "
+        "радостный мем после грустного) или выглядит случайным.\n"
+        "Для каждого места выбери лучшего кандидата и оцени уверенность confidence от 0 до 1: "
+        "0,8–1 — явно в тему и смешно; 0,5–0,7 — уместная реакция на эмоцию фразы; 0,3–0,4 — "
+        "натяжка; ниже — не к месту. Если не подходит ни один — meme «none», confidence 0.\n\n"
         + "\n\n".join(blocks)
-        + "\n\nОтветь по схеме: для каждого места — slot, meme (id или none) и reason — короткая "
-          "причина по-русски (до 10 слов).")
+        + "\n\nОтветь по схеме: для каждого места — slot, meme (id или none), confidence и reason — "
+          "короткая причина по-русски (до 10 слов).")
 
 
 def pick(phrases: list[dict], pieces: list, words: list, *, use_llm: bool = True) -> dict:
@@ -223,14 +228,19 @@ def pick(phrases: list[dict], pieces: list, words: list, *, use_llm: bool = True
     for ch in answer.get("choices", []):
         x = by_slot.get(ch.get("slot"))
         mid = (ch.get("meme") or "").strip()
+        conf = float(ch.get("confidence") or 0)
+        if x:  # every answer is kept in the plan: why a place got no meme
+            x["judge"] = {"meme": mid, "confidence": round(conf, 2), "reason": (ch.get("reason") or "").strip()}
         if not x or mid.lower() in ("", "none", "ничего") or mid not in {c["id"] for c in x["candidates"]}:
+            continue
+        if conf < s.meme_min_confidence:  # the threshold is ours, not the model's (owner, TASK-05)
             continue
         m = by_id[mid]
         chosen.append({"slot": x["slot"], "at": x["at"], "phrase": x["phrase"], "meme": mid,
                        "title": m["title"], "file": m["file"], "duration": float(m["duration_s"]),
                        "has_audio": m["has_audio"], "width": m["width"], "height": m["height"],
                        "score": next(c["score"] for c in x["candidates"] if c["id"] == mid),
-                       "reason": (ch.get("reason") or "").strip()})
+                       "confidence": round(conf, 2), "reason": (ch.get("reason") or "").strip()})
     n = len(chosen)
     word = "мем" if n % 10 == 1 and n % 100 != 11 else ("мема" if n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14) else "мемов")
     return {"mode": "llm", "llm": usage, "slots": slots, "inserts": chosen,
