@@ -81,6 +81,16 @@ docker compose exec worker python3 -m app.cli process /data/samples/<файл>.m
 ```
 В папке: `result-subs.mp4`, `result.mp4`, `result.srt`, `stages.json` (план монтажа и итоги этапов), `summary.json` (время по этапам). Проверка склеек, синхрона и метаданных: `docker compose exec -T worker python3 - /data/jobs/cli-<имя> < bench/splice_check.py` — плюс фрагменты ±1,5 с вокруг каждой склейки в `splices/` для прослушивания.
 
+### Только монтажная разметка (дубли), без рендера
+Для подбора промпта и проверки повторяемости: нужны `asr_verbatim.json` и `asr_clean.json` от команды `process`.
+```bash
+docker compose run --rm -T -v "$PWD/app:/srv/app:ro" -v "$PWD/bench:/srv/bench:ro" worker \
+  python3 bench/takes_eval.py /data/jobs/<папка> --src /data/samples/<файл>.mp4 --tag run1   # 1 запрос к LLM
+... --diff run1 run2        # чем отличается оставленное в двух прогонах
+... --src ... --replay run1 --tag run1x   # пересобрать разметку из сохранённого ответа, без запроса
+```
+Печатает оставленное и вырезанное со временем в исходнике и в результате, группы дублей и исправления имён; разметка — `<папка>/takes-<tag>.json`.
+
 ### Логи и состояние
 ```bash
 docker compose logs -f app worker        # запросы, этапы роликов, ошибки
@@ -104,6 +114,10 @@ docker compose exec db psql -U montage -d montage -c \
 | `RESULT_TTL_DAYS` | 7 | срок хранения результатов |
 | `SIGNUP_BONUS_SECONDS` | 3000 | секунд на новом аккаунте |
 | `DEMO_SIGNUPS_PER_HOUR_PER_IP` / `DEMO_ACCOUNTS_MAX` | 50 / 300 | лимиты демо-доступа |
+| `GEMINI_API_KEY` | — | ключ Gemini API; пусто — дубли по правилам, мемы не ставятся |
+| `LLM_MODEL` / `LLM_SEED` | `gemini-3.8-flash` / 42 | модель и seed (с `temperature 0`) |
+| `LLM_TIMEOUT_SEC` / `LLM_TIMEOUT_TAKES_SEC` | 60 / 180 | таймаут запроса (мемы) и запроса монтажной разметки (дубли: ответ растёт с длиной ролика, ≈ 155 токенов/с); после таймаута — один повтор, потом правила |
+| `LLM_THINKING` / `LLM_THINKING_TAKES` | `low` / как `LLM_THINKING` | «размышления» модели; `medium` для разметки не укладывается в 60 с даже на 5-минутном ролике (TASK-04) |
 После правки `.env`: `docker compose up -d` (контейнеры пересоздаются с новыми значениями).
 
 ### Ошибки загрузки
