@@ -145,7 +145,8 @@ GUIDE = """Ты — опытный монтажёр роликов блогер�
 соседние оставленные слова — одним диапазоном, даже через несколько строк; group — id группы \
 дублей, к которой относится диапазон, или 0.
 - removed — всё вырезанное, что не является невыбранной попыткой группы (паразиты, отметки, \
-служебные реплики): диапазон и why — причина до 6 слов.
+служебные реплики): диапазон и why — причина до 6 слов; для отметки удачной попытки why — \
+ровно «отметка удачного дубля».
 - fixes — явные ошибки распознавания в именах и названиях (люди, фильмы, песни, места, бренды), \
 если по контексту ясно, как правильно: диапазон слов и text — правильное написание этих слов \
 (с заглавными, как пишут в субтитрах). Только имена собственные и названия; обычные слова \
@@ -237,6 +238,37 @@ def validate(answer: dict, n: int) -> dict:
     return {"keep": [(a, b, int(it.get("group") or 0) if int(it.get("group") or 0) in gids else 0)
                      for a, b, it in keep],
             "groups": groups, "removed": removed, "fixes": fixes}
+
+
+def prefer_last_equal(keep: list, groups: list, removed: list, tokens: list) -> list:
+    """Borderline by rule: when the model keeps one whole take and a later take of the same group
+    says the same words (near-identical text), keep the last one ("последний полный дубль") —
+    unless the kept take is marked as the good one («было» right after it)."""
+    from rapidfuzz import fuzz
+    marked = {a for a, b, why in removed if "удачн" in why.lower()}
+    out = list(keep)
+    for g in groups:
+        takes = g["takes"]
+        hits = [i for i, r in enumerate(out) if any((r[0], r[1]) == t for t in takes)]
+        inside = [i for i, r in enumerate(out) if any(t[0] <= r[0] and r[1] <= t[1] for t in takes)]
+        if len(hits) != 1 or len(inside) != 1:
+            continue                       # assembled or partial: the model's choice stands
+        i = hits[0]
+        a, b, gid = out[i]
+        if any(m in range(b + 1, b + 4) for m in marked):
+            continue
+        text = _norm(_text(tokens, a, b))
+        later = [t for t in takes if t[0] > b
+                 and fuzz.ratio(text, _norm(_text(tokens, *t))) >= 92
+                 and len(_norm(_text(tokens, *t))) >= 0.95 * len(text)]
+        if not later:
+            continue
+        na, nb = later[-1]
+        nxt = out[i + 1][0] if i + 1 < len(out) else len(tokens) + 1
+        if nb < nxt and not any(r[0] <= nb and na <= r[1] for j, r in enumerate(out) if j != i):
+            out[i] = (na, nb, gid)
+    out.sort()
+    return out
 
 
 def tidy_keep(keep: list, tokens: list) -> list:

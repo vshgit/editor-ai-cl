@@ -115,3 +115,17 @@ def test_subtitle_fix_keeps_times_and_cards_have_no_final_period():
     texts = [e["text"] for e in subs.events(w2, [[0, 10]], [])]
     assert texts[:2] == ["И Заводной апельсин", "Топ-5 фактов"]   # first word of the video
     assert not any(t.endswith(".") and not t.endswith("...") for t in texts)
+
+
+def test_near_identical_takes_keep_the_last_unless_marked():
+    toks = [[w, i, i + 0.5] for i, w in enumerate(
+        "кубрик снял много дублей да кубрик снял много дублей было дальше".split())]
+    groups = [{"id": 1, "takes": [(1, 4), (6, 9)]}]
+    # the model kept the first of two identical takes: the rule takes the last one
+    assert markup.prefer_last_equal([(1, 4, 1), (11, 11, 0)], groups, [], toks) == [(6, 9, 1), (11, 11, 0)]
+    # ... but not when the kept take is marked as the good one right after it
+    assert markup.prefer_last_equal([(1, 4, 1)], groups, [(5, 5, "отметка удачного дубля")], toks) == [(1, 4, 1)]
+    # different words: the model's choice stands
+    toks[7][0] = "очень"
+    toks[8][0] = "упорно"
+    assert markup.prefer_last_equal([(1, 4, 1)], groups, [], toks) == [(1, 4, 1)]

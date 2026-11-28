@@ -340,13 +340,15 @@ def plan(words: list, duration: float, use_dupes: bool, use_llm: bool = True,
     tokens = markup.tokens_from(words, extra_words)
     phrases = phrases_from(tokens)
     rules(phrases)
-    mode, usage, error, mk = "rules", None, None, None
+    mode, usage, error, mk, raw = "rules", None, None, None, None
     if use_llm:
         try:
             answer, usage = llm.judge(markup.prompt(tokens, hints(phrases)), markup.SCHEMA,
                                       purpose="takes")
+            raw = answer
             v = markup.validate(answer, len(tokens))
-            keep = markup.tidy_keep(v["keep"], tokens)
+            keep = markup.tidy_keep(markup.prefer_last_equal(v["keep"], v["groups"], v["removed"],
+                                                             tokens), tokens)
             if not keep:
                 raise markup.BadAnswer("nothing kept")
             mk = markup.build(tokens, keep, v["groups"], v["removed"], v["fixes"])
@@ -370,7 +372,7 @@ def plan(words: list, duration: float, use_dupes: bool, use_llm: bool = True,
     if shortened:
         parts.append(f"−{shortened} {plural(shortened, 'пауза', 'паузы', 'пауз')}")
     return {
-        "mode": mode, "llm": usage, "llm_error": error,
+        "mode": mode, "llm": usage, "llm_error": error, "llm_answer": raw,
         "tokens": tokens,
         "phrases": [{k: u[k] for k in ("id", "from", "to", "start", "end", "text", "keep", "reason",
                                        "group", "kind")} for u in units],
