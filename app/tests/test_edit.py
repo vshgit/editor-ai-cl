@@ -92,3 +92,15 @@ def test_head_and_tail_cuts_keep_the_reasons():  # Б2
     assert head["a"] == 0.0 and head["why"] != "тишина в начале" and head["phrases"]
     tail_or_inner = [c for c in p["cuts"] if c.get("phrases")]
     assert all(c["why"] for c in tail_or_inner)
+
+
+def test_out_point_stops_before_the_next_word_in_time():  # TASK-04: words were sorted by text
+    keep = W("ставь лайк и подпишись", 0.5, step=0.4)
+    # the next word in time ("так") sorts after a later one ("а") by text
+    rest = [["так", keep[-1][2] + 0.08, keep[-1][2] + 0.24], ["а", keep[-1][2] + 0.34, keep[-1][2] + 0.4],
+            ["вот", keep[-1][2] + 0.45, keep[-1][2] + 0.76]]
+    units = [{"id": 1, "keep": True, "words": keep, "start": keep[0][1], "end": keep[-1][2], "reason": ""},
+             {"id": 2, "keep": False, "words": rest, "start": rest[0][1], "end": rest[-1][2], "reason": "дубль"},
+             {"id": 3, "keep": True, "words": W("финал ролика", 6.0), "start": 6.0, "end": 6.65, "reason": ""}]
+    pieces, _, _ = edit.pieces_from(units, 8.0, keep + rest)
+    assert pieces[0][1] < rest[0][1]   # the cut never runs into "так"

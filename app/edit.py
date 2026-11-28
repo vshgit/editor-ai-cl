@@ -192,7 +192,9 @@ def pieces_from(phrases: list[dict], duration: float, words: list,
     """Kept phrases -> source ranges. Cuts only in pauses between words (any words, kept or
     removed), at the quietest spot; long pauses shortened to about HEAD+TAIL of air."""
     # words from both transcripts: the clean model hears some fillers ("э-э") the verbatim misses
-    all_words = sorted([w for p in phrases for w in p["words"]] + list(extra_words or []))
+    # by time (a plain sorted() of [text, start, end] orders by text: TASK-04 bug, "если" missed)
+    all_words = sorted([w for p in phrases for w in p["words"]] + list(extra_words or []),
+                       key=lambda w: (w[1], w[2]))
 
     def next_start(t):  # start of the first word after t
         return next((w[1] for w in all_words if w[1] > t + 1e-3), duration)
