@@ -258,9 +258,22 @@ def prefer_last_equal(keep: list, groups: list, removed: list, tokens: list) -> 
         if any(m in range(b + 1, b + 4) for m in marked):
             continue
         text = _norm(_text(tokens, a, b))
-        later = [t for t in takes if t[0] > b
-                 and fuzz.ratio(text, _norm(_text(tokens, *t))) >= 92
-                 and len(_norm(_text(tokens, *t))) >= 0.95 * len(text)]
+
+        def same(t):
+            o = _norm(_text(tokens, *t))
+            if not 0.9 * len(text) <= len(o) <= 1.25 * len(text):
+                return False   # a longer take may carry one more thought
+            if fuzz.ratio(text, o) >= 92:
+                return True
+            # the same words in another order, said cleanly (no filler, no stutter like
+            # "стенли стэнли"), and nothing of the kept take lost (e.g. "пятый факт")
+            ws = [_norm(tokens[k - 1][0]) for k in range(t[0], t[1] + 1)]
+            clean = not any(is_filler(w) for w in ws) and all(
+                fuzz.ratio(x, y) < 80 for x, y in zip(ws, ws[1:]))
+            mine = {w[:4] for w in text.split() if len(w) >= 4}
+            covered = mine <= {w[:4] for w in ws if len(w) >= 4}
+            return clean and covered and fuzz.token_set_ratio(text, o) >= 85 and len(ws) >= 5
+        later = [t for t in takes if t[0] > b and same(t)]
         if not later:
             continue
         na, nb = later[-1]
@@ -273,7 +286,9 @@ def prefer_last_equal(keep: list, groups: list, removed: list, tokens: list) -> 
 
 def tidy_keep(keep: list, tokens: list) -> list:
     """Borderline decisions by rule, not by chance of the model: a filler at the edge of a kept
-    range never stays, a range of only fillers is dropped."""
+    range never stays, a range of only fillers is dropped; a 1-2 word gap inside running speech
+    (no pause to cut in) stays; a short kept line that repeats what was kept just before goes."""
+    from rapidfuzz import fuzz
     out = []
     for a, b, g in keep:
         while a <= b and is_filler(tokens[a - 1][0]):
@@ -282,7 +297,44 @@ def tidy_keep(keep: list, tokens: list) -> list:
             b -= 1
         if a <= b:
             out.append((a, b, g))
-    return out
+    merged = []
+    for a, b, g in out:
+        if merged:
+            pa, pb, pg = merged[-1]
+            gap = range(pb + 1, a)
+            if 0 < len(gap) <= 2 and not any(is_filler(tokens[k - 1][0]) for k in gap) and all(
+                    tokens[k][1] - tokens[k - 1][2] < 0.25 for k in range(pb, a)):
+                merged[-1] = (pa, b, pg or g)
+                continue
+        merged.append((a, b, g))
+    res = []
+    for a, b, g in merged:
+        dup = any(tokens[a - 1][1] - tokens[pb - 1][2] < 60 and repeats(tokens, (a, b), (pa, pb))
+                  for pa, pb, _ in res[-3:])
+        if not dup:
+            res.append((a, b, g))
+    return res
+
+
+def _stems(tokens, a, b):
+    return [_norm(tokens[k - 1][0])[:5] for k in range(a, b + 1) if not is_filler(tokens[k - 1][0])]
+
+
+def repeats(tokens, short: tuple, earlier: tuple) -> bool:
+    """A short kept line (up to 8 words) that says again what a longer kept line just said:
+    most of its word stems, in the same order ("…это самый быстрый фильм Кубрика" and then
+    "прикиньте, это самый быстрый проект Стэнли Кубрика")."""
+    s, e = _stems(tokens, *short), _stems(tokens, *earlier)
+    if not s or len(s) > 8 or len(e) <= len(s):
+        return False
+    # longest common subsequence of stems
+    dp = [[0] * (len(e) + 1) for _ in range(len(s) + 1)]
+    for i in range(len(s)):
+        for j in range(len(e)):
+            dp[i + 1][j + 1] = dp[i][j] + 1 if s[i] == e[j] else max(dp[i][j + 1], dp[i + 1][j])
+    common = dp[-1][-1]
+    content = len({x for x in s if len(x) >= 4} & {x for x in e if len(x) >= 4})
+    return common >= 0.55 * len(s) and content >= 3
 
 
 def _text(tokens, a, b):

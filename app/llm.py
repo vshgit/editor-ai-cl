@@ -23,16 +23,17 @@ class LLMError(Exception):
     pass
 
 
-def judge(prompt: str, schema: dict, *, purpose: str) -> tuple[dict, dict]:
+def judge(prompt: str, schema: dict, *, purpose: str, thinking: str | None = None) -> tuple[dict, dict]:
     """One structured call. Returns (answer, usage). Raises LLMError."""
     s = get_settings()
+    thinking = thinking or s.llm_thinking
     if not s.gemini_api_key:
         raise LLMError("no API key")
     body = {"contents": [{"role": "user", "parts": [{"text": prompt}]}],
             "generationConfig": {"responseMimeType": "application/json", "responseSchema": schema,
                                  "temperature": 0, "seed": s.llm_seed,
                                  "maxOutputTokens": s.llm_max_output_tokens,
-                                 "thinkingConfig": {"thinkingLevel": s.llm_thinking}}}
+                                 "thinkingConfig": {"thinkingLevel": thinking}}}
     url = f"{s.llm_api_base.rstrip('/')}/models/{s.llm_model}:generateContent"
     last = ""
     for attempt in (1, 2):  # timeout or 5xx -> one retry

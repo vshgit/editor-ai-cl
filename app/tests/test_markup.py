@@ -129,3 +129,20 @@ def test_near_identical_takes_keep_the_last_unless_marked():
     toks[7][0] = "очень"
     toks[8][0] = "упорно"
     assert markup.prefer_last_equal([(1, 4, 1)], groups, [], toks) == [(1, 4, 1)]
+
+
+def test_short_repeat_of_kept_line_goes_and_unpaused_gap_stays():
+    words = W("пятый факт съёмки шли полгода это самый быстрый фильм кубрика", 0.5) \
+        + W("прикиньте это самый быстрый фильм кубрика", 6.0)
+    toks = [list(w) for w in words]
+    assert markup.tidy_keep([(1, 10, 0), (11, 16, 0)], toks) == [(1, 10, 0)]
+    run = [["и", 0.0, 0.2], ["е", 0.22, 0.3], ["оказалась", 0.32, 0.8]]
+    assert markup.tidy_keep([(1, 1, 0), (3, 3, 0)], run) == [(1, 3, 0)]
+
+
+def test_reordered_take_does_not_replace_one_with_more_content():
+    toks = [[w, i, i + 0.5] for i, w in enumerate(
+        ("пятый факт съемки длились всего шесть месяцев это самый быстрый фильм "
+         "а съемки длились всего шесть месяцев и это самый быстрый фильм").split())]
+    groups = [{"id": 1, "takes": [(1, 11), (12, 23)]}]
+    assert markup.prefer_last_equal([(1, 11, 1)], groups, [], toks) == [(1, 11, 1)]

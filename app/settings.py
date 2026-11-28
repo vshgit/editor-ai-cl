@@ -48,6 +48,7 @@ class Settings(BaseSettings):
     llm_api_base: str = "https://generativelanguage.googleapis.com/v1beta"
     llm_timeout_sec: float = 60.0
     llm_thinking: str = "low"
+    llm_thinking_takes: str = ""                 # takes markup; empty = llm_thinking
     llm_seed: int = 42                         # with temperature 0: as repeatable as the API allows
     llm_max_output_tokens: int = 16384     # TASK-04 markup of a 15-min video
 

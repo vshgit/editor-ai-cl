@@ -20,6 +20,7 @@ import re
 from rapidfuzz import fuzz
 
 from . import llm, markup
+from .settings import get_settings
 
 PHRASE_GAP = 0.45      # a pause this long ends a phrase
 LONG_PAUSE = 0.6       # pauses longer than this are shortened
@@ -344,7 +345,7 @@ def plan(words: list, duration: float, use_dupes: bool, use_llm: bool = True,
     if use_llm:
         try:
             answer, usage = llm.judge(markup.prompt(tokens, hints(phrases)), markup.SCHEMA,
-                                      purpose="takes")
+                                      purpose="takes", thinking=get_settings().llm_thinking_takes or None)
             raw = answer
             v = markup.validate(answer, len(tokens))
             keep = markup.tidy_keep(markup.prefer_last_equal(v["keep"], v["groups"], v["removed"],

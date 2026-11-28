@@ -5,7 +5,8 @@
 
 <dir> needs asr_verbatim.json and asr_clean.json (from `app.cli process`); the 16 kHz WAV is
 extracted from --src when missing. Writes <dir>/takes-<tag>.json (the stage result) and prints
-kept units with result times, groups and fixes. Compare two runs: --diff <tagA> <tagB>.
+kept units with result times, groups and fixes. Compare two runs: --diff <tagA> <tagB>; --replay <tag> re-derives the
+markup from the answer stored in takes-<tag>.json without an API call.
 """
 
 import argparse
@@ -53,6 +54,7 @@ def main():
     ap.add_argument("--tag", default="eval")
     ap.add_argument("--no-llm", action="store_true")
     ap.add_argument("--diff", nargs=2)
+    ap.add_argument("--replay", help="reuse the LLM answer stored in takes-<tag>.json (no API call)")
     a = ap.parse_args()
     d = Path(a.dir)
     if a.diff:
@@ -83,6 +85,10 @@ def main():
     dur = json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
                                      "-of", "json", a.src], capture_output=True, text=True, check=True)
                      .stdout)["format"]["duration"] if a.src else max(w[2] for w in words) + 1
+    if a.replay:
+        from app import llm
+        stored = json.loads((d / f"takes-{a.replay}.json").read_text())
+        llm.judge = lambda *x, **k: (stored["llm_answer"], stored["llm"])
     plan = edit.plan(words, float(dur), True, use_llm=not a.no_llm, energy=energy, extra_words=clean)
     (d / f"takes-{a.tag}.json").write_text(json.dumps(plan, ensure_ascii=False, indent=1))
     show(plan)
