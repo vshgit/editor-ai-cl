@@ -47,6 +47,9 @@
       el.hidden = el.dataset.state !== mode;
     });
     $("[data-resume-hint]").hidden = mode !== "empty" || !$("[data-resume-hint]").dataset.has;
+    // the server's «Загрузка … остановлена на N %» is only about the empty screen
+    var rs = $("[data-resume-server]");
+    if (rs) rs.hidden = mode !== "empty" || rs.dataset.done === "1";
     renderSide();
   }
   function renderSide() {
@@ -115,6 +118,64 @@
     renderSide();
   }
 
+  /* ---------- preview: a frame of the file right in the browser, before the upload ends ---------- */
+  function makePreview(file) {
+    return new Promise(function (resolve) {
+      var v = document.createElement("video");
+      var url = URL.createObjectURL(file);
+      var finished = false;
+      var done = function (d) {
+        if (finished) return;
+        finished = true; clearTimeout(timer);
+        v.removeAttribute("src"); try { v.load(); } catch (e) { /* ignore */ }
+        URL.revokeObjectURL(url); resolve(d);
+      };
+      var timer = setTimeout(function () { done(null); }, 10000);
+      function grab() {
+        try {
+          var w = v.videoWidth, h = v.videoHeight;
+          if (!w || !h) return done(null);
+          var k = Math.min(1, 480 / Math.max(w, h));
+          var c = document.createElement("canvas");
+          c.width = Math.round(w * k); c.height = Math.round(h * k);
+          c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+          done(c.toDataURL("image/jpeg", 0.8));
+        } catch (e) { done(null); }
+      }
+      v.muted = true; v.playsInline = true; v.preload = "auto";
+      v.onloadeddata = function () {
+        var t = Math.min(1, (isFinite(v.duration) ? v.duration : 2) / 10);
+        if (t < 0.05) grab(); else v.currentTime = t;
+      };
+      v.onseeked = grab;
+      v.onerror = function () { done(null); };  // e.g. HEVC without a decoder: the server thumb later
+      v.src = url;
+    });
+  }
+  function setPreview(src) {
+    $$(".file-thumb, .preview").forEach(function (el) {
+      var img = el.querySelector("img.pv");
+      if (!src) {
+        if (img) el.removeChild(img);
+        el.classList.remove("has-pv");
+        return;
+      }
+      if (!img) {
+        img = document.createElement("img"); img.className = "pv"; img.alt = "";
+        img.addEventListener("error", function () {
+          if (img.parentNode) img.parentNode.removeChild(img);
+          el.classList.remove("has-pv");
+        });
+        el.appendChild(img);
+      }
+      img.src = src;
+      el.classList.add("has-pv");
+    });
+  }
+  function serverPreview(jobId) {  // after the server check: its thumbnail, if the browser had none
+    if (!st.preview && jobId) setPreview("/api/jobs/" + jobId + "/thumb");
+  }
+
   /* ---------- client checks ---------- */
   function probeDuration(file) {
     return new Promise(function (resolve) {
@@ -154,6 +215,10 @@
         "Пополните баланс или выберите ролик короче.", { topup: true, wait: "Не хватает секунд" });
       return;
     }
+    setPreview(null);
+    makePreview(file).then(function (d) {
+      if (d && st.file === file) { st.preview = d; setPreview(d); }
+    });
     var fp = fingerprint(file);
     try {
       var found = await A.api("GET", "/api/uploads-lookup?fp=" + encodeURIComponent(fp));
@@ -323,7 +388,10 @@
         if (r.state === "ready") {
           st.jobId = r.job_id; st.duration = r.duration; st.cost = r.cost; available = r.available;
           A.setBalance(available);
+          var rs = $("[data-resume-server]");
+          if (rs) rs.dataset.done = "1";   // that upload is finished now: never show it again
           markUploaded(st.file ? st.file.name : "", fileMeta(r.width ? r.width + "×" + r.height : ""));
+          serverPreview(r.job_id);
           history.replaceState(null, "", "/videos/" + r.job_id);
           return;
         }
@@ -412,6 +480,7 @@
       else if (upId) await A.api("POST", "/api/uploads/" + upId + "/discard");
     } catch (e) { /* a draft that is already gone is fine */ }
     st = { mode: "empty", pct: 0, sent: 0 };
+    setPreview(null);
     input.value = "";
     history.replaceState(null, "", "/new");
     show("empty");
@@ -454,6 +523,7 @@
       st.duration = j.duration; st.cost = j.cost; available = j.balance.available;
       markUploaded($("[data-up-name]").textContent, A.fmtTc(j.duration));
     }).catch(function () {});
+    serverPreview(st.jobId);
     show("uploaded");
   } else if (rejected) {
     var rr = rejected.content.textContent.trim().split("\n");

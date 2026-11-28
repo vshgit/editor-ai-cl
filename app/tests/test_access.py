@@ -148,3 +148,21 @@ def test_discarded_draft_page_is_not_found():  # Б1
         assert r.status_code == 404 and "Ролик не найден" in r.text
         assert c.get(f"/api/jobs/{job_id}").status_code == 200  # status for the API is honest
         assert job_id not in c.get("/videos").text
+
+
+def test_thumbnail_only_for_the_owner():  # TASK-04: miniature in «Мои ролики»
+    a, pa = make_user("alice", "alice-pass-1")
+    b, pb = make_user("bob", "bob-pass-12")
+    job_a = make_uploaded_job(a)
+    p = jobs.thumb_path(job_a)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_bytes(b"\xff\xd8jpeg")
+    with client() as ca, client() as cb:
+        login(ca, "alice", pa)
+        login(cb, "bob", pb)
+        r = ca.get(f"/api/jobs/{job_a}/thumb")
+        assert r.status_code == 200 and r.headers["content-type"] == "image/jpeg"
+        assert f"/api/jobs/{job_a}/thumb" in ca.get("/videos").text
+        assert cb.get(f"/api/jobs/{job_a}/thumb").status_code == 404
+    with client() as anon:
+        assert anon.get(f"/api/jobs/{job_a}/thumb").status_code == 401

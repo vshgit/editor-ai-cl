@@ -12,7 +12,7 @@ from pathlib import Path
 from urllib.parse import quote, urlparse
 
 from fastapi import FastAPI, Form, Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
@@ -226,6 +226,7 @@ def job_view(job: dict) -> dict:
         "reject_reason": job["reject_reason"], "error": job["error"],
         "result_duration": float(job["result_duration"]) if job["result_duration"] else None,
         "done_rows": done_rows, "created_at": job["created_at"],
+        "thumb": jobs.thumb_path(job["id"]).exists(),
         "subs_on": bool((job["options"] or {}).get("subs")),
         "started_at": job["started_at"], "finished_at": job["finished_at"],
         "expires_at": job["expires_at"],
@@ -561,6 +562,21 @@ def api_download(request: Request, job_id: str, kind: str = "clean"):
     except (jobs.NotFound, ValueError):
         return api_error(404, "not_found", "Ролик не найден.")
     return _file_response(job, inline=False, kind=kind)
+
+
+@app.get("/api/jobs/{job_id}/thumb")
+def api_thumb(request: Request, job_id: str):
+    user, err = api_user(request)
+    if err:
+        return err
+    try:
+        job = jobs.get(job_id, user.id)
+    except (jobs.NotFound, ValueError):
+        return api_error(404, "not_found", "Ролик не найден.")
+    p = jobs.thumb_path(job["id"])
+    if not p.exists():
+        return api_error(404, "not_found", "Миниатюры нет.")
+    return FileResponse(p, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=3600"})
 
 
 @app.get("/api/jobs/{job_id}/media")

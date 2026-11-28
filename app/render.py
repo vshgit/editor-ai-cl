@@ -130,3 +130,16 @@ def render(src: Path, d: dict, pieces: list, inserts: list, color_filter: str,
             os.replace(path.with_suffix(".part.mp4"), path)
     return {"width": W, "height": H, "inputs": len([x for x in inputs if x == "-i"]),
             "windows": len(windows), "pieces": len(pieces), "inserts": len(inserts)}
+
+
+def thumbnail(src: Path, d: dict, out: Path, height: int = 320) -> None:
+    """One frame of the source for the lists (TASK-04): same normalization as the render
+    (rotation, HDR -> SDR), scaled down; written to a temp file and renamed."""
+    chain, _, h = norm_chain(d)
+    t = min(1.0, max(0.0, (d.get("duration") or 0) / 10))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    tmp = out.with_suffix(".part.jpg")
+    subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-ss", f"{t:.2f}", "-i", str(src),
+                    "-frames:v", "1", "-an", "-vf", f"{chain},scale=-2:{min(height, h)}", *NO_METADATA,
+                    "-q:v", "4", str(tmp)], check=True, capture_output=True, timeout=60)
+    tmp.replace(out)

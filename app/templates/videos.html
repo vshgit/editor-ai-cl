@@ -36,7 +36,7 @@
     {% endfor %}
     {% for r in rows %}
     <div class="row">
-      <div class="thumb" aria-hidden="true"><span>{{ (r.result_duration or r.duration)|tc }}</span></div>
+      <div class="thumb" aria-hidden="true">{% if r.thumb %}<img src="/api/jobs/{{ r.id }}/thumb" alt="" loading="lazy">{% endif %}<span>{{ (r.result_duration or r.duration)|tc }}</span></div>
       <div class="row-main">
         <div class="row-title">{{ r.title }}</div>
         <div class="row-meta">загружен {{ r.created_at|day }}{% if r.width %} · {{ r.width }}×{{ r.height }}{% endif %}{% if r.status == 'done' and r.duration %} · было {{ r.duration|tc }}{% endif %}</div>

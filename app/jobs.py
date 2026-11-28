@@ -15,9 +15,14 @@ from pathlib import Path
 
 from psycopg.types.json import Jsonb
 
-from . import ledger, media, pipeline
+import logging
+
+from . import ledger, media, pipeline, render
 from .db import tx
 from .settings import get_settings
+
+
+log = logging.getLogger("jobs")
 
 
 class NotFound(Exception):
@@ -98,6 +103,8 @@ def discard(owner_id: int, upload_id: str | None = None, job_id=None) -> bool:
             c.execute("UPDATE uploads SET status = 'discarded' WHERE id = %s", (upload_id,))
             path = str(get_settings().uploads_dir / upload_id)
     remove_source(path)
+    if job_id:
+        shutil.rmtree(job_dir(job_id), ignore_errors=True)   # the thumbnail of the draft
     return True
 
 
@@ -150,6 +157,14 @@ def finish_upload(upload_id: str, path: str, size: int) -> None:
         c.execute("UPDATE jobs SET duration_s = %s, width = %s, height = %s, vcodec = %s "
                   "WHERE id = %s", (round(d["duration"], 3), d["width"], d["height"], d["vcodec"],
                                     job["id"]))
+    try:  # a thumbnail for «Мои ролики»; a failure here never blocks the draft
+        render.thumbnail(Path(path), d, thumb_path(job["id"]))
+    except Exception as e:  # noqa: BLE001
+        log.warning("thumbnail job=%s failed: %s", job["id"], e)
+
+
+def thumb_path(job_id) -> Path:
+    return job_dir(job_id) / "thumb.jpg"
 
 
 def recover_finished(upload_id: str, owner_id: int) -> bool:
