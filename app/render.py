@@ -47,6 +47,14 @@ def _windows(pieces: list, max_inputs: int = MAX_INPUTS) -> list[tuple[float, fl
         gap *= 2  # too many inputs: decode a bit more, open fewer decoders
 
 
+FADE = 0.010   # s of audio fade in / out at every joint: no clicks where a cut has no silence
+
+
+def _fades(dur: float) -> str:
+    f = min(FADE, dur / 4)
+    return f",afade=t=in:d={f:.3f},afade=t=out:st={max(0.0, dur - f):.3f}:d={f:.3f}"
+
+
 def render(src: Path, d: dict, pieces: list, inserts: list, color_filter: str,
            ass: Path | None, out_subs: Path | None, out_clean: Path) -> dict:
     """inserts: [{"after": piece_index, "file": path, "duration": s, "has_audio": bool,
@@ -76,7 +84,8 @@ def render(src: Path, d: dict, pieces: list, inserts: list, color_filter: str,
             ra, rb = a - wa, b - wa
             parts.append(f"[w{wk}v{j}]trim=start={ra:.3f}:end={rb:.3f},setpts=PTS-STARTPTS[pv{piece_no}]")
             if has_audio:
-                parts.append(f"[w{wk}a{j}]atrim=start={ra:.3f}:end={rb:.3f},asetpts=PTS-STARTPTS[pa{piece_no}]")
+                parts.append(f"[w{wk}a{j}]atrim=start={ra:.3f}:end={rb:.3f},asetpts=PTS-STARTPTS"
+                             f"{_fades(rb - ra)}[pa{piece_no}]")
             else:
                 parts.append(f"anullsrc=r=48000:cl=stereo,atrim=duration={b - a:.3f}[pa{piece_no}]")
             seq.append((f"pv{piece_no}", f"pa{piece_no}"))
@@ -98,7 +107,7 @@ def render(src: Path, d: dict, pieces: list, inserts: list, color_filter: str,
                              f"format=yuv420p,setsar=1[{tag}v]")
                 if ins.get("has_audio"):
                     parts.append(f"[{mz}:a]aresample=48000,aformat=channel_layouts=stereo,"
-                                 f"apad,atrim=duration={dur:.3f},asetpts=PTS-STARTPTS[{tag}a]")
+                                 f"apad,atrim=duration={dur:.3f},asetpts=PTS-STARTPTS{_fades(dur)}[{tag}a]")
                 else:
                     parts.append(f"anullsrc=r=48000:cl=stereo,atrim=duration={dur:.3f}[{tag}a]")
                 seq.append((f"{tag}v", f"{tag}a"))

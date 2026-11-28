@@ -104,3 +104,10 @@ def test_out_point_stops_before_the_next_word_in_time():  # TASK-04: words were 
              {"id": 3, "keep": True, "words": W("финал ролика", 6.0), "start": 6.0, "end": 6.65, "reason": ""}]
     pieces, _, _ = edit.pieces_from(units, 8.0, keep + rest)
     assert pieces[0][1] < rest[0][1]   # the cut never runs into "так"
+
+
+def test_every_piece_gets_short_audio_fades():  # TASK-04: no clicks at joints without silence
+    from app import render
+    f = render._fades(2.0)
+    assert "afade=t=in:d=0.010" in f and "afade=t=out:st=1.990:d=0.010" in f
+    assert "d=0.005" in render._fades(0.02)   # a tiny piece: fades never overlap

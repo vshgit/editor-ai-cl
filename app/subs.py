@@ -32,7 +32,7 @@ def _piece_end(t: float, pieces: list) -> float | None:
 
 
 def apply_fixes(words: list, fixes: list | None) -> tuple[list, list]:
-    """Names the LLM fixed by context ("Золотой Апельсин" -> "Заводной апельсин"): only the text
+    """Names the LLM fixed by context (a misheard film or person name): only the text
     of the subtitles changes, the times (and so the cuts) stay. Returns (words, applied)."""
     words = [list(w) for w in words]
     applied = []
