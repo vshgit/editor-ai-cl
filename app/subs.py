@@ -60,7 +60,7 @@ def apply_fixes(words: list, fixes: list | None) -> tuple[list, list]:
 
 def events(words: list, pieces: list, inserts: list) -> list[dict]:
     """Map words to the result timeline; drop words that were cut; group 2-4 words."""
-    mapped, prev = [], None
+    mapped, prev, prev_piece = [], None, None
     for text, a, b in clean_words(words):
         ma, mb = map_time(a, pieces, inserts), map_time(b, pieces, inserts)
         if ma is not None and mb is None:
@@ -73,8 +73,12 @@ def events(words: list, pieces: list, inserts: list) -> list[dict]:
             continue  # the word (or part of it) was cut
         if (prev is None or re.search(r"[.!?…]$", prev)) and text[:1].islower():
             text = text[:1].upper() + text[1:]   # a cut removed the capitalized word before it
+        piece = _piece_end(a, pieces)
+        if mapped and piece != prev_piece and text[:1].isupper() and not re.search(r"[.!?…]$", prev):
+            # a joint of two takes: the next one starts a sentence ("подпишись, Не жди" -> ". Не")
+            mapped[-1][0] = re.sub(r"[,;:]?$", ".", mapped[-1][0], count=1)
         mapped.append([text, ma, mb])
-        prev = text
+        prev, prev_piece = text, piece
     evs, cur = [], []
 
     def flush():

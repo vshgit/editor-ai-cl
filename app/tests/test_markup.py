@@ -155,3 +155,9 @@ def test_last_equal_take_with_number_in_first_take_and_filler_tail():
     groups = [{"id": 1, "takes": [(1, 5), (6, 11), (12, 15)]}]
     # the number from take 1 stays, the take kept without its "да да" tail is swapped for the last
     assert markup.prefer_last_equal([(1, 1, 0), (6, 9, 1)], groups, [], toks) == [(1, 1, 0), (12, 15, 1)]
+
+
+def test_sentence_start_after_a_joint_ends_the_previous_card():
+    w = [["и", 0.0, 0.2], ["подпишись,", 0.3, 0.7], ["Камон.", 1.0, 1.4], ["Не", 2.0, 2.1], ["жди", 2.2, 2.4]]
+    texts = [e["text"] for e in subs.events(w, [[0, 0.8], [1.9, 2.6]], [])]
+    assert texts == ["И подпишись", "Не жди"]

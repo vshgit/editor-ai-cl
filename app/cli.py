@@ -6,7 +6,7 @@
   python -m app.cli migrate
   python -m app.cli import-memes [--dir /data/memes]
   python -m app.cli process FILE --out DIR [--no-dupes] [--no-subs] [--no-color] [--no-memes]
-                                           [--no-llm]
+                                           [--no-llm] [--redo subs,render]
 
 Without --password the password is asked twice and never echoed.
 """
@@ -57,6 +57,8 @@ def main() -> None:
     for o in ("dupes", "subs", "color", "memes"):
         pr.add_argument(f"--no-{o}", action="store_true")
     pr.add_argument("--no-llm", action="store_true", help="rules only (fallback mode)")
+    pr.add_argument("--redo", default="", help="stages to run again when --out has stages.json, "
+                    "e.g. subs,render (the rest is taken from stages.json, like the worker does)")
     a = ap.parse_args()
 
     if a.cmd == "process":
@@ -122,6 +124,13 @@ def process(a) -> None:
     job = {"id": "cli", "src_path": str(src), "options": opts, "duration_s": d["duration"]}
     ctx = pipeline.Context(job=job, dir=out, use_llm=not a.no_llm)
     stages = pipeline.plan(opts)
+    saved = out / "stages.json"
+    if saved.exists():  # continue like the worker: finished stages are not run again
+        ctx.results = json.loads(saved.read_text())
+        redo = [x for x in a.redo.split(",") if x]
+        first = min((stages.index(x) for x in redo if x in stages), default=len(stages))
+        for name in stages[first:]:   # a redone stage invalidates the ones after it
+            ctx.results.pop(name, None)
     times = {}
     t0 = time.perf_counter()
 

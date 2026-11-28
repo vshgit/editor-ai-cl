@@ -77,8 +77,9 @@ deploy/fetch-embed.sh deepvk/USER-bge-m3 0cc6cfe48e260fb0474c753087a69369e88709a
 ### Конвейер без сайта
 ```bash
 docker compose exec worker python3 -m app.cli process /data/samples/<файл>.mp4 --out /data/jobs/cli-<имя> \
-  [--no-dupes] [--no-subs] [--no-color] [--no-memes] [--no-llm]
+  [--no-dupes] [--no-subs] [--no-color] [--no-memes] [--no-llm] [--redo subs,render]
 ```
+Если в папке уже есть `stages.json`, готовые этапы не выполняются повторно (как у воркера); `--redo <этап>` выполняет заново этот этап и все после него — например, пересобрать субтитры и рендер без нового запроса к LLM.
 В папке: `result-subs.mp4`, `result.mp4`, `result.srt`, `stages.json` (план монтажа и итоги этапов), `summary.json` (время по этапам). Проверка склеек, синхрона и метаданных: `docker compose exec -T worker python3 - /data/jobs/cli-<имя> < bench/splice_check.py` — плюс фрагменты ±1,5 с вокруг каждой склейки в `splices/` для прослушивания.
 
 ### Только монтажная разметка (дубли), без рендера
