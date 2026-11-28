@@ -1,0 +1,124 @@
+{
+ "splice10_repeat": {
+  "source_s": 600.0,
+  "result_s": 67.566667,
+  "stage_seconds": {
+   "prepare": 1.1,
+   "asr": 186.0,
+   "dupes": 23.5,
+   "memes": 8.5,
+   "color": 2.1,
+   "subs": 0.0,
+   "render": 89.7
+  },
+  "total_seconds": 310.8,
+  "llm_takes": {
+   "purpose": "takes",
+   "model": "gemini-3.8-flash",
+   "ms": 23454,
+   "attempt": 1,
+   "prompt_tokens": 14383,
+   "output_tokens": 2947,
+   "thinking_tokens": 0
+  },
+  "llm_memes": {
+   "purpose": "memes",
+   "model": "gemini-3.8-flash",
+   "ms": 3945,
+   "attempt": 1,
+   "prompt_tokens": 1499,
+   "output_tokens": 216,
+   "thinking_tokens": 0
+  },
+  "asr": {
+   "verbatim": {
+    "model": "v3_rnnt",
+    "words": 1188,
+    "asr_s": 90.89,
+    "load_s": 1.69
+   },
+   "clean": {
+    "model": "v3_e2e_rnnt",
+    "words": 1181,
+    "asr_s": 90.81,
+    "load_s": 1.67
+   }
+  },
+  "render": {
+   "width": 1080,
+   "height": 1920,
+   "inputs": 20,
+   "windows": 18,
+   "pieces": 18,
+   "inserts": 1,
+   "duration": 67.566667,
+   "bytes": 42476056,
+   "subs_file": true,
+   "fps": 30.0
+  },
+  "host_cpu_pct_avg_4cores": 53.5,
+  "core_s_total": 665,
+  "note": "1080x1920 30 fps H.264 CRF 18 splice (bench/make_splice10.sh); CLI process, idle server, WORKER_THREADS=2"
+ },
+ "splice10b": {
+  "source_s": 582.455,
+  "result_s": 154.715,
+  "stage_seconds": {
+   "prepare": 1.0,
+   "asr": 181.3,
+   "dupes": 40.3,
+   "memes": 17.4,
+   "color": 2.6,
+   "subs": 0.0,
+   "render": 190.9
+  },
+  "total_seconds": 433.6,
+  "llm_takes": {
+   "purpose": "takes",
+   "model": "gemini-3.8-flash",
+   "ms": 40225,
+   "attempt": 1,
+   "prompt_tokens": 12954,
+   "output_tokens": 5393,
+   "thinking_tokens": 0
+  },
+  "llm_memes": {
+   "purpose": "memes",
+   "model": "gemini-3.8-flash",
+   "ms": 9181,
+   "attempt": 1,
+   "prompt_tokens": 5235,
+   "output_tokens": 882,
+   "thinking_tokens": 0
+  },
+  "asr": {
+   "verbatim": {
+    "model": "v3_rnnt",
+    "words": 1056,
+    "asr_s": 88.09,
+    "load_s": 1.68
+   },
+   "clean": {
+    "model": "v3_e2e_rnnt",
+    "words": 1054,
+    "asr_s": 88.9,
+    "load_s": 1.73
+   }
+  },
+  "render": {
+   "width": 1080,
+   "height": 1920,
+   "inputs": 20,
+   "windows": 20,
+   "pieces": 44,
+   "inserts": 0,
+   "duration": 154.715,
+   "bytes": 83452891,
+   "subs_file": true,
+   "fps": 30.0
+  },
+  "host_cpu_pct_avg_4cores": 56.3,
+  "core_s_total": 977,
+  "note": "1080x1920 30 fps H.264 CRF 18 splice (bench/make_splice10.sh); CLI process, idle server, WORKER_THREADS=2"
+ }
+}

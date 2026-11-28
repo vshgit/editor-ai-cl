@@ -1,0 +1,521 @@
+{
+ "n": 20,
+ "files": [
+  "s04",
+  "s05",
+  "s06",
+  "s07",
+  "s08",
+  "s09",
+  "s02"
+ ],
+ "done": 20,
+ "failed": [],
+ "last_done_s": 402.2,
+ "every_client_saw_queue_position": true,
+ "every_client_saw_stages": false,
+ "max_position_seen": 18,
+ "ledger_ok": true,
+ "ledger_bad": [],
+ "restart": {
+  "at": 65,
+  "processing": 2,
+  "done": 6,
+  "stages": [
+   "asr",
+   "render"
+  ],
+  "rc": 0,
+  "took": 6
+ },
+ "cpu_avg": 70,
+ "ram_max_gb": 6.62,
+ "disk_used_gb": [
+  54.8,
+  54.9
+ ],
+ "client_errors": 39,
+ "source_seconds_total": 700.725,
+ "samples": [
+  {
+   "t": 5,
+   "cpu": 88,
+   "ram_gb": 2.44,
+   "disk_used_gb": 54.8
+  },
+  {
+   "t": 10,
+   "cpu": 58,
+   "ram_gb": 5.27,
+   "disk_used_gb": 54.8
+  },
+  {
+   "t": 15,
+   "cpu": 90,
+   "ram_gb": 5.57,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 20,
+   "cpu": 91,
+   "ram_gb": 5.58,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 25,
+   "cpu": 69,
+   "ram_gb": 5.07,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 30,
+   "cpu": 92,
+   "ram_gb": 5.6,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 35,
+   "cpu": 97,
+   "ram_gb": 5.56,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 40,
+   "cpu": 82,
+   "ram_gb": 5.3,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 45,
+   "cpu": 51,
+   "ram_gb": 5.22,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 50,
+   "cpu": 36,
+   "ram_gb": 5.37,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 55,
+   "cpu": 71,
+   "ram_gb": 5.76,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 60,
+   "cpu": 84,
+   "ram_gb": 5.74,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 65,
+   "cpu": 90,
+   "ram_gb": 5.68,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 76,
+   "cpu": 80,
+   "ram_gb": 3.2,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 81,
+   "cpu": 86,
+   "ram_gb": 4.0,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 86,
+   "cpu": 88,
+   "ram_gb": 5.03,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 91,
+   "cpu": 79,
+   "ram_gb": 5.44,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 96,
+   "cpu": 91,
+   "ram_gb": 5.24,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 101,
+   "cpu": 87,
+   "ram_gb": 5.04,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 106,
+   "cpu": 63,
+   "ram_gb": 5.36,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 111,
+   "cpu": 70,
+   "ram_gb": 5.57,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 116,
+   "cpu": 74,
+   "ram_gb": 5.75,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 121,
+   "cpu": 91,
+   "ram_gb": 5.68,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 126,
+   "cpu": 35,
+   "ram_gb": 5.67,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 131,
+   "cpu": 28,
+   "ram_gb": 5.74,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 136,
+   "cpu": 84,
+   "ram_gb": 5.38,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 141,
+   "cpu": 61,
+   "ram_gb": 5.87,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 146,
+   "cpu": 92,
+   "ram_gb": 6.04,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 151,
+   "cpu": 93,
+   "ram_gb": 5.95,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 156,
+   "cpu": 96,
+   "ram_gb": 5.91,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 161,
+   "cpu": 96,
+   "ram_gb": 5.87,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 166,
+   "cpu": 92,
+   "ram_gb": 6.23,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 171,
+   "cpu": 87,
+   "ram_gb": 5.64,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 176,
+   "cpu": 72,
+   "ram_gb": 5.74,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 181,
+   "cpu": 57,
+   "ram_gb": 5.69,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 186,
+   "cpu": 29,
+   "ram_gb": 5.57,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 191,
+   "cpu": 2,
+   "ram_gb": 5.54,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 197,
+   "cpu": 13,
+   "ram_gb": 5.49,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 202,
+   "cpu": 8,
+   "ram_gb": 5.53,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 207,
+   "cpu": 83,
+   "ram_gb": 6.27,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 212,
+   "cpu": 89,
+   "ram_gb": 6.27,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 217,
+   "cpu": 90,
+   "ram_gb": 6.27,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 222,
+   "cpu": 92,
+   "ram_gb": 6.27,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 227,
+   "cpu": 90,
+   "ram_gb": 6.28,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 232,
+   "cpu": 90,
+   "ram_gb": 6.28,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 237,
+   "cpu": 90,
+   "ram_gb": 6.29,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 242,
+   "cpu": 90,
+   "ram_gb": 6.31,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 247,
+   "cpu": 88,
+   "ram_gb": 5.57,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 252,
+   "cpu": 78,
+   "ram_gb": 5.98,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 257,
+   "cpu": 91,
+   "ram_gb": 5.75,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 262,
+   "cpu": 88,
+   "ram_gb": 5.94,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 267,
+   "cpu": 76,
+   "ram_gb": 5.99,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 272,
+   "cpu": 52,
+   "ram_gb": 5.82,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 277,
+   "cpu": 62,
+   "ram_gb": 6.17,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 282,
+   "cpu": 63,
+   "ram_gb": 6.07,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 287,
+   "cpu": 91,
+   "ram_gb": 6.62,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 292,
+   "cpu": 92,
+   "ram_gb": 6.43,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 297,
+   "cpu": 92,
+   "ram_gb": 6.45,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 302,
+   "cpu": 77,
+   "ram_gb": 6.33,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 307,
+   "cpu": 81,
+   "ram_gb": 6.11,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 312,
+   "cpu": 83,
+   "ram_gb": 5.84,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 317,
+   "cpu": 40,
+   "ram_gb": 5.77,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 322,
+   "cpu": 26,
+   "ram_gb": 6.03,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 327,
+   "cpu": 92,
+   "ram_gb": 6.13,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 332,
+   "cpu": 94,
+   "ram_gb": 6.28,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 337,
+   "cpu": 92,
+   "ram_gb": 5.92,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 342,
+   "cpu": 82,
+   "ram_gb": 5.48,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 347,
+   "cpu": 52,
+   "ram_gb": 5.46,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 352,
+   "cpu": 52,
+   "ram_gb": 5.53,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 357,
+   "cpu": 44,
+   "ram_gb": 5.86,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 362,
+   "cpu": 52,
+   "ram_gb": 5.62,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 367,
+   "cpu": 52,
+   "ram_gb": 5.45,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 372,
+   "cpu": 18,
+   "ram_gb": 5.27,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 377,
+   "cpu": 3,
+   "ram_gb": 5.26,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 382,
+   "cpu": 24,
+   "ram_gb": 5.26,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 387,
+   "cpu": 24,
+   "ram_gb": 5.72,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 392,
+   "cpu": 89,
+   "ram_gb": 5.73,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 397,
+   "cpu": 88,
+   "ram_gb": 5.72,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 402,
+   "cpu": 69,
+   "ram_gb": 5.25,
+   "disk_used_gb": 54.9
+  },
+  {
+   "t": 407,
+   "cpu": 1,
+   "ram_gb": 5.26,
+   "disk_used_gb": 54.9
+  }
+ ]
+}

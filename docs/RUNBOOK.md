@@ -1,6 +1,6 @@
 # Runbook
 
-Сервер, команды, данные. Раздел «Нагрузка» появится на C6.
+Сервер, команды, данные.
 
 ## Сервер разработки и проверки
 | Параметр | Значение |
@@ -142,6 +142,22 @@ python3 tests/e2e/browser.py https://$H /data/samples/<ролик>.mp4 /tmp/shot
 python3 tests/e2e/states.py https://$H /tmp/shots --media <папка с clip.avi, long16min.mp4, badcodec.mp4, short.mp4> [--mobile]
 ```
 Для `localhost` с самоподписанным сертификатом добавьте `--insecure`.
+
+## Нагрузка и пакеты на просмотр (C6, TASK-05)
+```bash
+# 20 демо-аккаунтов загружают одновременно (смесь файлов по кругу), все опции; опционально — перезапуск
+# всего сервера, когда N роликов готовы и есть ролики в работе. Нужен python с httpx; итог — summary.json
+python3 tests/load/load20.py https://$H /data/jobs/load-<метка> /data/samples/task05/s0{4..9}.mp4 --n 20 --restart-after-done 6
+# ложная «другая вкладка» (медленная сеть, несколько вкладок; нужен playwright + chromium)
+python3 tests/e2e/other_tab.py https://$H <файл ≥ 100 МБ> /tmp/shots [--mbps 4]
+# пакет владельцу по ролику с сайта: план, мемы со временем, склейки (splices/), исправления субтитров,
+# цвет до/после (signalstats), технические проверки (check.json) -> /data/jobs/review-<метка>/<id>/review.md
+docker compose run --rm -T -e PYTHONPATH=/srv -v "$PWD/bench:/srv/bench:ro" worker \
+  python3 bench/review_pack.py <job_id> <id ролика> /data/samples/<исходник>.mp4 /data/jobs/review-<метка>/<id>
+# ~10-минутная склейка для замера времени (не для оценки монтажа)
+bench/make_splice10.sh /data/samples/task05/splice10b.mp4 <исходник> [<исходник> ...]
+```
+Во время нагрузки не перезапускайте `db` вместе с воркером без нужды: ролики посреди этапа теряют попытку (`ECONOMICS.md`, раздел 7). Обновление кода воркера — `docker compose up -d --build worker`.
 
 ## Тестовые данные
 

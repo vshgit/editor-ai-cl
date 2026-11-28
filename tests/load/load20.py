@@ -136,6 +136,8 @@ def main():
     ap.add_argument("--insecure", action="store_true")
     ap.add_argument("--restart-after-processing", type=int, default=0,
                     help="restart the server once this many jobs are processing (0 = no restart)")
+    ap.add_argument("--restart-after-done", type=int, default=0,
+                    help="restart the server once this many jobs are done and some are processing")
     ap.add_argument("--compose-dir", default=".")
     a = ap.parse_args()
     out = Path(a.out)
@@ -155,10 +157,14 @@ def main():
         du = shutil.disk_usage("/data")
         samples.append({"t": round(time.time() - t0), "cpu": round(busy * 100), "ram_gb": mem_used_gb(),
                         "disk_used_gb": round(du.used / 1e9, 1)})
-        if a.restart_after_processing and restart is None:
+        if (a.restart_after_processing or a.restart_after_done) and restart is None:
             n = sum(1 for c in clients if c.r["seen"] and c.r["seen"][-1][1] == "processing")
-            if n >= a.restart_after_processing:
-                restart = {"at": round(time.time() - t0), "processing": n}
+            d = sum(1 for c in clients if c.r.get("final") == "done")
+            if n and (a.restart_after_processing and n >= a.restart_after_processing
+                      or a.restart_after_done and d >= a.restart_after_done):
+                restart = {"at": round(time.time() - t0), "processing": n, "done": d,
+                           "stages": [c.r["seen"][-1][2] for c in clients
+                                      if c.r["seen"] and c.r["seen"][-1][1] == "processing"]}
                 p = subprocess.run(["docker", "compose", "restart"], cwd=a.compose_dir,
                                    capture_output=True, text=True)
                 restart["rc"], restart["took"] = p.returncode, round(time.time() - t0) - restart["at"]
