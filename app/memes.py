@@ -201,6 +201,8 @@ def pick(phrases: list[dict], pieces: list, words: list, *, use_llm: bool = True
     lib = library()
     if not lib:
         return {"mode": "empty_library", "inserts": [], "summary": "библиотека мемов пуста"}
+    if len(lib) <= s.meme_whole_library_max:  # small library: the judge sees everything
+        return pick_whole(phrases, pieces, lib, use_llm)
     slots = places(phrases, pieces, words)
     if not slots:
         return {"mode": "no_places", "inserts": [], "summary": "не нашли подходящих"}
@@ -246,6 +248,104 @@ def pick(phrases: list[dict], pieces: list, words: list, *, use_llm: bool = True
     return {"mode": "llm", "llm": usage, "slots": slots, "inserts": chosen,
             "summary": f"{n} {word} после шуток" if n else "не нашли подходящих"}
 
+
+
+# --- whole video: the judge sees all kept phrases and the whole library (TASK-05) ---------------
+
+WHOLE_SCHEMA = {
+    "type": "OBJECT",
+    "properties": {"proposals": {"type": "ARRAY", "items": {"type": "OBJECT", "properties": {
+        "phrase": {"type": "INTEGER"}, "meme": {"type": "STRING"}, "confidence": {"type": "NUMBER"},
+        "reason": {"type": "STRING"}},
+        "required": ["phrase", "meme", "confidence", "reason"]}}},
+    "required": ["proposals"],
+}
+
+
+def whole_places(phrases: list[dict], pieces: list) -> list[dict]:
+    """Every kept phrase end where a meme can go without cutting a word: our time, not the model's."""
+    from .edit import map_time
+    kept = [p for p in phrases if p["keep"] and p["text"].strip()]
+    out = []
+    for i, p in enumerate(kept):
+        nxt = kept[i + 1] if i + 1 < len(kept) else None
+        gap = (nxt["start"] - p["end"]) if nxt else 99.0
+        at = p["end"] + min(0.15, gap / 2)
+        if not any(a <= at <= b for a, b in pieces):  # a cut right after the phrase: the joint
+            at = next((b for a, b in pieces if a <= p["end"] <= b), None)
+            if at is None:
+                continue
+        elif gap < 0.08:  # speech runs on: a meme would cut into the next word
+            continue
+        rt = map_time(at, pieces) or 0.0
+        out.append({"n": len(out) + 1, "phrase_id": p["id"], "at": round(at, 3), "result_t": round(rt, 1),
+                    "pause": round(min(gap, 9.9), 1), "phrase": p["text"]})
+    return out
+
+
+def whole_prompt(places_: list[dict], lib: list[dict]) -> str:
+    def tc(t):
+        return f"{int(t // 60)}:{t % 60:04.1f}"
+    text = "\n".join(f"[{x['n']}] {tc(x['result_t'])} {x['phrase']}"
+                     + (f"  (пауза {x['pause']} с)" if x["pause"] >= 0.3 else "") for x in places_)
+    memes_ = "\n".join(f"- {m['id']}: «{m['title']}» — когда: {m['when_to_use']}; эмоция: {m['emotion']}; "
+                       f"{m['description']}" for m in lib)
+    return (
+        "Ты — монтажёр динамичных роликов блогера. Ниже весь текст смонтированного ролика по "
+        "фразам (номер, время, дословная расшифровка — без знаков препинания, возможны ошибки "
+        "распознавания) и библиотека видеомемов. Мем вставляется сразу после фразы как короткая "
+        "перебивка — реакция на сказанное: шутку, иронию, неловкость, удивление, восторг, досаду, "
+        "преувеличение. Мем подходит, если передаёт эмоцию или реакцию зрителя на эту фразу в "
+        "контексте ролика; буквально совпадать по словам не нужно. Не подходит — если противоречит "
+        "смыслу или настроению, обрывает мысль на середине или выглядит случайным.\n"
+        "Предложи все места, где мем мог бы подойти, даже сомнительные: номер фразы, id мема, "
+        "вероятность confidence от 0 до 1, что мем там уместен (0,8–1 — явно в тему и смешно; "
+        "0,5–0,7 — уместная реакция; 0,3–0,4 — возможно, но натяжка; ниже 0,3 не предлагай), и "
+        "короткую причину по-русски (до 10 слов). Оценивай честно: решение, вставлять ли, примут "
+        "по вероятности потом. Одно место — один мем. Если подходящих мест нет — пустой список.\n\n"
+        f"Текст ролика:\n{text}\n\nБиблиотека мемов:\n{memes_}")
+
+
+def pick_whole(phrases: list[dict], pieces: list, lib: list[dict], use_llm: bool) -> dict:
+    s = get_settings()
+    pl = whole_places(phrases, pieces)
+    if not pl:
+        return {"mode": "no_places", "inserts": [], "summary": "не нашли подходящих"}
+    if not use_llm or not s.gemini_api_key:
+        return {"mode": "rules", "inserts": [], "summary": "не нашли подходящих (без проверки ИИ мемы не ставим)"}
+    try:
+        answer, usage = llm.judge(whole_prompt(pl, lib), WHOLE_SCHEMA, purpose="memes")
+    except llm.LLMError as e:
+        return {"mode": "fallback", "inserts": [], "llm_error": str(e),
+                "summary": "не нашли подходящих (ИИ-проверка недоступна)"}
+    by_n, by_id = {x["n"]: x for x in pl}, {m["id"]: m for m in lib}
+    proposals = []
+    for pr in answer.get("proposals", []):
+        x, m = by_n.get(pr.get("phrase")), by_id.get((pr.get("meme") or "").strip())
+        if not x or not m:
+            continue  # a phrase or meme that does not exist: dropped one by one
+        proposals.append({"n": x["n"], "at": x["at"], "result_t": x["result_t"], "phrase": x["phrase"],
+                          "meme": m["id"], "title": m["title"], "confidence": round(float(pr.get("confidence") or 0), 2),
+                          "reason": (pr.get("reason") or "").strip()})
+    # our threshold; one meme per place and each meme once — the more confident wins
+    chosen, used_n, used_m = [], set(), set()
+    for pr in sorted(proposals, key=lambda p: -p["confidence"]):
+        ok = pr["confidence"] >= s.meme_min_confidence and pr["n"] not in used_n and pr["meme"] not in used_m
+        pr["taken"] = ok
+        if not ok:
+            continue
+        used_n.add(pr["n"]); used_m.add(pr["meme"])
+        m = by_id[pr["meme"]]
+        chosen.append({"slot": pr["n"], "at": pr["at"], "phrase": pr["phrase"], "meme": m["id"],
+                       "title": m["title"], "file": m["file"], "duration": float(m["duration_s"]),
+                       "has_audio": m["has_audio"], "width": m["width"], "height": m["height"],
+                       "confidence": pr["confidence"], "reason": pr["reason"]})
+    chosen.sort(key=lambda c: c["at"])
+    proposals.sort(key=lambda p: p["at"])
+    n = len(chosen)
+    word = "мем" if n % 10 == 1 and n % 100 != 11 else ("мема" if n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14) else "мемов")
+    return {"mode": "llm_whole", "llm": usage, "places": len(pl), "proposals": proposals, "inserts": chosen,
+            "summary": f"{n} {word} после шуток" if n else "не нашли подходящих"}
 
 def split_for_inserts(pieces: list, inserts: list) -> tuple[list, list]:
     """Split pieces at the insert times; return (pieces, [{after: index, ...}])."""

@@ -59,6 +59,7 @@ class Settings(BaseSettings):
     embed_model: str = "USER-bge-m3"          # folder in embed_model_dir; chosen in TASK-03
     meme_min_similarity: float = 0.38          # embeddings: candidates for the judge (0.42 until TASK-05)
     meme_min_confidence: float = 0.5           # the judge's confidence from which a meme goes in (TASK-05)
+    meme_whole_library_max: int = 50           # up to this many memes: whole text + whole library in one request
 
     # accounts and balance
     signup_bonus_seconds: int = 3000

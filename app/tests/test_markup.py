@@ -175,3 +175,33 @@ def test_reasons_have_no_word_numbers():  # qa Б2
     assert markup.clean_reason("Выбрана последняя полная попытка 35–45.") == "Выбрана последняя полная попытка."
     assert markup.clean_reason("Отметка 'было' перед 300 относится к попытке (293-299)") == \
         "Отметка 'было' относится к попытке"
+
+
+def test_whole_video_memes_our_threshold_times_and_no_repeats(monkeypatch):
+    from app import llm, memes
+    phrases = [
+        {"id": 1, "keep": True, "start": 0.0, "end": 2.0, "text": "раз два три"},
+        {"id": 2, "keep": True, "start": 2.05, "end": 4.0, "text": "сплошная речь дальше"},   # gap 0.05: no place
+        {"id": 3, "keep": False, "start": 4.5, "end": 6.0, "text": "вырезано"},
+        {"id": 4, "keep": True, "start": 6.5, "end": 8.0, "text": "после вырезки"},
+        {"id": 5, "keep": True, "start": 9.0, "end": 10.0, "text": "конец"},
+    ]
+    pieces = [[0.0, 4.2], [6.4, 10.2]]
+    pl = memes.whole_places(phrases, pieces)
+    assert [x["phrase_id"] for x in pl] == [2, 4, 5]
+    assert pl[0]["at"] == 4.15           # end of the last word + 0.15 s, before the joint at 4.2
+    assert pl[2]["at"] == 10.15          # the last phrase
+    lib = [{"id": i, "title": i, "when_to_use": "", "emotion": "", "description": "", "file": f"{i}.mp4",
+            "duration_s": 2.0, "has_audio": True, "width": 1080, "height": 1920} for i in ("a", "b")]
+    answer = {"proposals": [
+        {"phrase": 1, "meme": "a", "confidence": 0.9, "reason": "x"},
+        {"phrase": 2, "meme": "a", "confidence": 0.7, "reason": "same meme again"},
+        {"phrase": 3, "meme": "b", "confidence": 0.4, "reason": "below the threshold"},
+        {"phrase": 9, "meme": "b", "confidence": 0.9, "reason": "no such phrase"},
+        {"phrase": 2, "meme": "zzz", "confidence": 0.9, "reason": "no such meme"}]}
+    monkeypatch.setattr(llm, "judge", lambda *a, **k: (answer, {"ms": 1}))
+    monkeypatch.setattr(memes, "get_settings", lambda: type("S", (), {
+        "gemini_api_key": "k", "meme_min_confidence": 0.5})())
+    r = memes.pick_whole(phrases, pieces, lib, True)
+    assert [(i["slot"], i["meme"]) for i in r["inserts"]] == [(1, "a")]
+    assert len(r["proposals"]) == 3 and sum(p["taken"] for p in r["proposals"]) == 1

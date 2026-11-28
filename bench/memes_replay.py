@@ -12,6 +12,14 @@ from app import memes
 for d in sys.argv[1:]:
     st = json.loads((Path(d) / "stages.json").read_text())
     r = memes.pick(st["dupes"]["phrases"], st["dupes"]["pieces"], [])
+    if r.get("mode") == "llm_whole":
+        print(f"== {d}: {r['summary']} (мест: {r['places']}, предложений: {len(r['proposals'])}, "
+              f"токены {r['llm'].get('prompt_tokens')}/{r['llm'].get('output_tokens')}, {r['llm'].get('ms')} мс)")
+        for x in r["proposals"]:
+            t = x["result_t"]
+            print(f"  {int(t // 60)}:{t % 60:04.1f}  {x['confidence']:>4}  {'+' if x['taken'] else ' '} {x['title'][:28]:28} "
+                  f"«{x['phrase'][-70:]}» — {x['reason']}")
+        continue
     print(f"== {d}: {r['summary']} (мест с кандидатами: {len(r.get('slots') or [])})")
     for x in r.get("slots") or []:
         j = x.get("judge") or {}
