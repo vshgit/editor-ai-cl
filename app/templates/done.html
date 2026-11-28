@@ -16,6 +16,14 @@
         {% else %}
         <div class="msg msg-info">Срок хранения результата закончился — файл удалён.</div>
         {% endif %}
+        {# phone: the summary next to the player, as in the phone mockup (the panel copy is desktop-only) #}
+        <div class="m-only m-sum">
+          <div class="m-was"><span class="muted">Было</span><b class="mono">{{ job.duration|tc }}</b></div>
+          <div class="m-was"><span class="muted">Стало</span><b class="mono accent">{{ job.result_duration|tc }}</b></div>
+          {% for r in job.done_rows %}
+          <div class="m-did{{ '' if r.on else ' is-off' }}"><span class="muted">{{ r.title }}</span><span>{{ r.summary }}</span></div>
+          {% endfor %}
+        </div>
       </div>
       <div class="plan" aria-label="Монтажный план">
         <div class="kv label"><span>МОНТАЖНЫЙ ПЛАН</span><span>просмотр</span></div>
@@ -53,12 +61,12 @@
     <aside class="panel" aria-label="Итог">
       <div class="stripes"></div>
       <div class="panel-in">
-        <div class="was">
+        <div class="was d-only">
           <div><div class="muted">Было</div><div class="mono">{{ job.duration|tc }}</div></div>
           <div><div class="muted">Стало</div><div class="mono accent">{{ job.result_duration|tc }}</div></div>
         </div>
-        <h2>Что сделали</h2>
-        <div class="did">
+        <h2 class="d-only">Что сделали</h2>
+        <div class="did d-only">
           {% for r in job.done_rows %}
           <div class="{{ '' if r.on else 'is-off' }}"><span>{{ r.title }}</span><span class="muted">{{ r.summary }}</span></div>
           {% endfor %}

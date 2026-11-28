@@ -416,6 +416,17 @@ h1.h1-big { margin: 8px 0 0; font-family: var(--head); font-weight: 500; font-si
   .pct-row .pct-big { grid-column: 2; grid-row: 1; align-self: end; text-align: right; line-height: 1.1; }
   .pct-row [data-transfer-label] { grid-column: 2; grid-row: 2; align-self: start; text-align: right; font-size: 12px; }
   .main, .main-wide { padding-bottom: 8px; }
+  /* done: summary next to the player (phone mockup); a horizontal video puts it below */
+  #done-page .player { flex-wrap: wrap; gap: 12px; justify-content: flex-start; align-items: center; }
+  #done-page .player video { flex: none; }
+  .m-sum { flex: 1 1 150px; min-width: 0; display: flex !important; flex-direction: column; gap: 8px; font-size: 13px; line-height: 1.3; }
+  .m-was { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .m-was .muted { font-size: 12px; }
+  .m-was b { font-weight: 400; font-size: 18px; }
+  .m-sum .m-was + .m-did { padding-top: 8px; border-top: 1px solid var(--line); }
+  .m-did span { display: block; }
+  .m-did .muted { font-size: 11px; }
+  .m-did.is-off .muted { color: var(--dim); }
   /* done */
   .done-title h1 { font-size: 24px; }
   .player video { max-height: 220px; }
