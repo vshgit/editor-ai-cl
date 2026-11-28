@@ -1,14 +1,14 @@
 """TASK-05, 2a: «Эту загрузку продолжает другая вкладка» only when it is true.
 
 Slow network (CDP throttling), several tabs of one browser (shared localStorage):
-1  tab A uploads; tabs B and C open «Новый ролик» (they see the leftover upload)
-   -> A keeps uploading, never «другая вкладка» (before: their HEAD interrupted A)
+1  tab A uploads; tabs B and C open «Новый ролик» -> a clean screen (no hint about an upload
+   that is going on), A keeps uploading, never «другая вкладка» (before: their HEAD interrupted A)
 2  a stray request to the same upload (like a hung request of a slow connection: HEAD
    from this session, nothing written after it) -> A says «Загрузка не продолжилась»,
    retries by itself and continues; no «другая вкладка»
-3  tab B really continues the same file -> A: «Эту загрузку продолжает другая вкладка»
-4  tab B is closed -> A sees the upload stopped growing, continues by itself, finishes;
-   one upload id, no new POST /files/
+3  tab B picks the same file -> B: «Этот файл сейчас загружается в другой вкладке», A goes on
+4  tab A is closed -> a new tab shows «Загрузка … остановлена»; B sees the upload stopped
+   growing, continues by itself, finishes; one upload id, no new POST /files/
 
 usage: python tests/e2e/other_tab.py https://HOST FILE OUTDIR [--mbps 4] [--insecure]
 """
@@ -78,6 +78,7 @@ def main():
         A.get_by_role("button", name="Получить демо-доступ").click()
         A.get_by_role("button", name="Войти с этими данными").click()
         expect(A.get_by_role("heading", name="Новый ролик")).to_be_visible()
+        A.wait_for_load_state("networkidle")  # new.js must be wired before a file is chosen
 
         A.locator("[data-file]").set_input_files(a.file)
         expect(A.locator("[data-uploading]")).to_contain_text("Не закрывайте вкладку")
@@ -95,19 +96,18 @@ def main():
         up = lookup()
         res["upload_id"] = up.get("upload_id")
 
-        # 1: other tabs only look at the leftover upload
+        # 1: new tabs while A is uploading: a clean screen, no hint, A is not disturbed
         p0 = pct(A)
         B = tab()
         B.goto(a.base + "/new")
         C = tab()
         C.goto(a.base + "/new")
-        expect(B.locator("[data-resume-hint]")).to_be_visible(timeout=15000)
-        res["1_hint_B"] = B.locator("[data-resume-hint]").inner_text()
-        C.reload()
-        other1 = saw(A, OTHER, 15) or saw(A, STALLED, 0.1)
+        time.sleep(10)
+        res["1_hint_shown"] = B.locator("[data-resume-hint]").is_visible() or C.locator("[data-resume-hint]").is_visible()
+        other1 = saw(A, OTHER, 5) or saw(A, STALLED, 0.1)
         res["1_pct"] = [p0, pct(A)]
-        res["ok"]["1_peek_does_not_interrupt"] = not other1 and pct(A) > p0
-        A.screenshot(path=str(out / "1-A-after-peek.png"))
+        res["ok"]["1_new_tabs_clean_and_harmless"] = not res["1_hint_shown"] and not other1 and pct(A) > p0
+        B.screenshot(path=str(out / "1-B-clean.png"))
         C.close()
 
         print("1 done", res["ok"], flush=True)
@@ -126,25 +126,47 @@ def main():
                                                              and res["2_offsets"][1] > off0 + 200_000)
 
         print("2 done", res["ok"], flush=True)
-        # 3: B really continues the same file
+        # 3: B picks the same file while A uploads -> B says so and does not take it over
+        end = time.time() + 90  # A must really be uploading again (not in a pause before a retry)
+        while time.time() < end:
+            o1 = lookup()["offset"]
+            time.sleep(3)
+            if lookup()["offset"] > o1 and "загружаем" in A.locator("[data-transfer-label]").inner_text():
+                break
         B.locator("[data-file]").set_input_files(a.file)
-        res["3_other_shown"] = saw(A, OTHER, 40)
-        A.screenshot(path=str(out / "3-A-other-tab.png"))
-        res["ok"]["3_real_other_tab"] = res["3_other_shown"]
+        picked = "Этот файл сейчас загружается в другой вкладке"
+        res["3_B_says_other_tab"] = saw(B, picked, 45)
+        B.screenshot(path=str(out / "3-B-picked.png"))
+        p3 = pct(A)
+        res["3_A_disturbed"] = saw(A, OTHER, 10) or saw(A, STALLED, 0.1)
+        res["ok"]["3_pick_does_not_take_over"] = (res["3_B_says_other_tab"] and not res["3_A_disturbed"]
+                                                  and pct(A) > p3)
 
         print("3 done", res["ok"], flush=True)
-        # 4: B is gone -> A continues by itself
-        B.close()
-        res["4_stalled_shown"] = saw(A, STALLED, 75)
-        A.screenshot(path=str(out / "4-A-takes-over.png"))
-        unthrottle(A)
+        # 4: A is closed -> the upload stands still: a new tab shows the hint; B continues by itself
+        A.close()
+        D = tab()
+        D.goto(a.base + "/new")
         try:
-            expect(A.get_by_role("button", name="Начать монтаж")).to_be_visible(timeout=600000)
+            expect(D.locator("[data-resume-hint]")).to_be_visible(timeout=20000)
+            res["4_hint"] = D.locator("[data-resume-hint]").inner_text()
+        except Exception:
+            res["4_hint"] = None
+        D.screenshot(path=str(out / "4-D-hint.png"))
+        D.close()
+        end = time.time() + 90
+        while time.time() < end and B.locator("[data-state=transfer]").is_hidden():
+            time.sleep(1)
+        res["4_B_took_over"] = B.locator("[data-state=transfer]").is_visible()
+        unthrottle(B)
+        try:
+            expect(B.get_by_role("button", name="Начать монтаж")).to_be_visible(timeout=600000)
             res["4_finished"] = True
         except Exception:
             res["4_finished"] = False
-        A.screenshot(path=str(out / "4-A-done.png"))
-        res["ok"]["4_takes_over_one_upload"] = res["4_finished"] and res["posts"] == 1
+        B.screenshot(path=str(out / "4-B-done.png"))
+        res["ok"]["4_stalled_hint_and_takeover_one_upload"] = (bool(res["4_hint"]) and res["4_B_took_over"]
+                                                              and res["4_finished"] and res["posts"] == 1)
         b.close()
 
     res["ok_all"] = all(res["ok"].values())

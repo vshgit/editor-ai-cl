@@ -234,7 +234,16 @@
         location.href = "/videos/" + found.job_id + "?already=1";
         return;
       }
-      startUpload(found.state === "uploading" ? found.url : null);
+      if (found.state === "uploading") {
+        // the same file is being uploaded in another tab right now: do not take it over (owner, TASK-05)
+        var g = await growth(fp, found);
+        if (st.file !== file) return;
+        if (g.found.state === "draft") { location.href = "/videos/" + g.found.job_id + "?already=1"; return; }
+        if (g.growing) { showOtherTab(g.found.offset, true); return; }
+        startUpload(g.found.state === "uploading" ? g.found.url : null);
+        return;
+      }
+      startUpload(null);
     } catch (e) {
       if (e.message === "auth") return;
       startUpload(null);
@@ -246,6 +255,17 @@
   }
 
   function sleep(ms) { return new Promise(function (res) { setTimeout(res, ms); }); }
+  /* is this upload going on somewhere right now? The server's file grows (checked twice, 4 s apart) */
+  async function growth(fp, first) {
+    var a = first;
+    try { if (!a) a = await A.api("GET", "/api/uploads-lookup?fp=" + encodeURIComponent(fp)); }
+    catch (e) { return { found: { state: "none" }, growing: false }; }
+    if (a.state !== "uploading" || !a.active) return { found: a, growing: false };  // untouched for 30 s
+    await sleep(4000);
+    var b = a;
+    try { b = await A.api("GET", "/api/uploads-lookup?fp=" + encodeURIComponent(fp)); } catch (e) { /* keep a */ }
+    return { found: b, growing: b.state === "uploading" && b.offset > a.offset };
+  }
   function lookupFile(file) {
     return A.api("GET", "/api/uploads-lookup?fp=" + encodeURIComponent(fingerprint(file)));
   }
@@ -304,12 +324,18 @@
     }, d);
   }
 
-  function showOtherTab(offset) {
+  function showOtherTab(offset, picked) {
     clearTimeout(retryTimer);
     st.stalled = false;
-    showError("Эту загрузку продолжает другая вкладка",
-      "Файл не потерян: следите за загрузкой в той вкладке или откройте «Мои ролики».",
-      "В этой вкладке загрузка остановлена.", { wait: "Загрузка идёт в другой вкладке" });
+    if (picked) {  // a new tab chose the file another tab is uploading: nothing was started here
+      showError("Этот файл сейчас загружается в другой вкладке",
+        "Следите за загрузкой в той вкладке или откройте «Мои ролики». Если она остановится, продолжим здесь.",
+        "", { wait: "Загрузка идёт в другой вкладке" });
+    } else {
+      showError("Эту загрузку продолжает другая вкладка",
+        "Файл не потерян: следите за загрузкой в той вкладке или откройте «Мои ролики».",
+        "В этой вкладке загрузка остановлена.", { wait: "Загрузка идёт в другой вкладке" });
+    }
     // Б8: keep the message true — follow what the other tab does with the upload;
     // if it stops growing for 30 s, the upload is continued here
     clearInterval(otherTabTimer);
@@ -321,7 +347,10 @@
       catch (e) { return; }
       if (found.state === "uploading") {
         if (last == null || found.offset > last) { last = found.offset; still = 0; return; }
-        if (++still >= 6) { st.retryN = 0; showStalled(found); }
+        if (++still >= 6) {
+          clearInterval(otherTabTimer);
+          if (st.upload) { st.retryN = 0; showStalled(found); } else startUpload(found.url);
+        }
         return;
       }
       clearInterval(otherTabTimer);
@@ -491,36 +520,41 @@
   }
 
   /* ---------- previous unfinished upload (after reload) ---------- */
-  function findLeftover() {
+  function findLeftovers() {
+    var out = [];
     try {
       for (var i = 0; i < localStorage.length; i++) {
         var k = localStorage.key(i);
         if (k && k.indexOf("tus::") === 0) {
           var v = JSON.parse(localStorage.getItem(k));
-          if (v && v.uploadUrl && v.metadata && v.metadata.filename) { v._key = k; return v; }
+          if (v && v.uploadUrl && v.metadata && v.metadata.filename) { v._key = k; out.push(v); }
         }
       }
     } catch (e) { /* ignore */ }
-    return null;
+    return out;
   }
+  /* «Загрузка остановлена — выберите этот же файл» only for uploads that really stand still;
+     uploads going on in other tabs are not mentioned (owner, TASK-05). Asks the app, never tusd:
+     a HEAD to tusd interrupts the same upload in another tab. */
   async function showLeftover() {
-    var v = findLeftover();
-    if (!v) return;
-    try {
-      // TASK-05: ask the app, never tusd — a HEAD here interrupts the same upload going on in
-      // another tab (tusd hands the lock to the newest request), which then said «другая вкладка»
-      var r = v.metadata.fp ? await A.api("GET", "/api/uploads-lookup?fp=" + encodeURIComponent(v.metadata.fp)) : null;
-      if (!r || r.state !== "uploading" || r.url !== v.uploadUrl.replace(/^https?:\/\/[^/]+/, "")) {
+    var list = findLeftovers();
+    for (var i = 0; i < list.length; i++) {
+      var v = list[i];
+      if (!v.metadata.fp) { try { localStorage.removeItem(v._key); } catch (e) { /* ignore */ } continue; }
+      var g = await growth(v.metadata.fp, null);
+      var r = g.found;
+      if (r.state !== "uploading" || r.url !== v.uploadUrl.replace(/^https?:\/\/[^/]+/, "")) {
         try { localStorage.removeItem(v._key); } catch (e) { /* ignore */ }  // finished, replaced or expired
-        return;
+        continue;
       }
-      var off = Number(r.offset || 0);
+      if (g.growing) continue;  // going on in another tab
       var hint = $("[data-resume-hint]");
       $("[data-resume-name]").textContent = v.metadata.filename;
-      $("[data-resume-done]").textContent = A.fmtMb(off) + " из " + A.fmtMb(v.size);
+      $("[data-resume-done]").textContent = A.fmtMb(Number(r.offset || 0)) + " из " + A.fmtMb(v.size);
       hint.dataset.has = "1";
       hint.hidden = st.mode !== "empty";
-    } catch (e) { /* ignore */ }
+      return;
+    }
   }
 
   /* ---------- wiring ---------- */
