@@ -9,7 +9,7 @@
 - видеомемы из библиотеки, которую ведёт администратор.
 
 ## Статус
-Пройдены C0–C4: документация, замеры, сквозной веб-каркас и конвейер обработки — распознавание речи, дубли и паузы с ИИ-судьёй, субтитры, цветокор, мемы, рендер одним проходом. Следующий шаг — качество монтажа (TASK-04). План и состояние — [`docs/ROADMAP.md`](docs/ROADMAP.md).
+**v1 готова** (чек-пойнты C0–C7): загрузка с докачкой, очередь, баланс секунд, распознавание речи, дубли и паузы с ИИ-судьёй, субтитры, цветокор, мемы, рендер одним проходом; проверено на роликах владельца, под нагрузкой 20 одновременных роликов и с перезапуском сервера. План, итоги задач и что дальше — [`docs/ROADMAP.md`](docs/ROADMAP.md), «На будущее» — [`docs/DECISIONS.md`](docs/DECISIONS.md).
 
 ## Документация
 | Файл | О чём |
@@ -27,16 +27,21 @@
 Python 3.12 + FastAPI, Postgres 16 (в том числе очередь задач), ffmpeg, tusd v2 (загрузка с докачкой), nginx, docker compose на одном сервере. Распознавание речи — GigaAM-v3 локально. Подробнее — `docs/ARCHITECTURE.md`.
 
 ## Запуск
-Нужны Linux-сервер с Docker (compose v2), домен, указывающий на сервер, и открытые порты 80 и 443.
+Нужны Linux-сервер (проверено на Ubuntu 24.04, 4 ядра / 30 ГБ RAM) с Docker Engine и плагином compose v2, `git`, `curl`, `python3`, `openssl`, `sudo`; домен, указывающий на сервер; открытые порты 80 и 443; ~10 ГБ на диске под образы и модели.
 ```bash
 git clone <репозиторий> editor-ai-cl && cd editor-ai-cl
-cp .env.example .env            # PUBLIC_HOST и POSTGRES_PASSWORD — обязательно
-./deploy/init-data.sh           # папки данных в /data
-docker compose up -d --build    # postgres, app, worker, tusd, nginx, certbot
+cp .env.example .env            # обязательно: PUBLIC_HOST (домен), POSTGRES_PASSWORD (openssl rand -base64 24);
+                                # GEMINI_API_KEY — для ИИ-судьи (пусто — дубли по правилам, мемы не ставятся)
+./deploy/init-data.sh           # папки данных в /data (или DATA_DIR из .env)
+./deploy/fetch-models.sh        # модели GigaAM и эмбеддингов из официальных источников с проверкой сумм, ~2,3 ГБ
+docker compose up -d --build    # postgres, app, worker, tusd, nginx, certbot; app — healthy
 ```
-Затем — сертификат Let's Encrypt и аккаунт владельца: [`docs/RUNBOOK.md`](docs/RUNBOOK.md), раздел «Развёртывание». Сайт: `https://<PUBLIC_HOST>`; без своего аккаунта — кнопка «Получить демо-доступ».
+Дальше (команды — [`docs/RUNBOOK.md`](docs/RUNBOOK.md), раздел «Развёртывание»):
+1. Сертификат Let's Encrypt — одна команда `certbot certonly`, затем `docker compose restart nginx`. До этого сайт открывается с временным самоподписанным сертификатом.
+2. Аккаунт владельца: `docker compose exec app python3 -m app.cli create-user <логин>`.
+3. Мемы: клипы и `manifest.json` — в `/data/memes`, затем `docker compose exec worker python3 -m app.cli import-memes`.
 
-Автотесты: `docker compose --profile test run --rm tests`. Переменные окружения — [`.env.example`](.env.example).
+Сайт: `https://<PUBLIC_HOST>`; без своего аккаунта — кнопка «Получить демо-доступ». Автотесты: `docker compose --profile test run --rm tests`. Переменные окружения — [`.env.example`](.env.example).
 
 ## Как ведётся разработка
 Работа разбита на роли, которые общаются через файлы репозитория:
@@ -55,7 +60,7 @@ docker compose up -d --build    # postgres, app, worker, tusd, nginx, certbot
 ```
 README.md, CLAUDE.md, AGENTS.md, .env.example
 docker-compose.yml, Dockerfile   сервисы и образ app/worker
-deploy/                          nginx (HTTPS), подготовка папок данных
+deploy/                          nginx (HTTPS), подготовка папок данных, загрузка моделей
 app/                             код сервиса: web.py (сайт, API, хуки tusd), worker.py (очередь),
                                  pipeline.py (этапы), jobs.py, ledger.py, accounts.py, media.py,
                                  templates/, static/, migrations/, tests/

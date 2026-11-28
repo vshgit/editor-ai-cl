@@ -29,7 +29,9 @@ cd ~/editor-ai-cl
 cp .env.example .env          # первый раз; дальше .env правится руками, в git не попадает
 #   PUBLIC_HOST=<домен>        DNS-запись домена должна указывать на сервер
 #   POSTGRES_PASSWORD=<длинный случайный>   например: openssl rand -base64 24
-./deploy/init-data.sh         # /data/{uploads,jobs,postgres,letsencrypt,certbot-www}, владелец uid 1000
+#   GEMINI_API_KEY=<ключ>       для ИИ-судьи; пусто — дубли по правилам, мемы не ставятся
+./deploy/init-data.sh         # /data/{uploads,jobs,postgres,letsencrypt,certbot-www,models,memes,samples}, uid 1000
+./deploy/fetch-models.sh      # модели (раздел «Модели» ниже), ~2,3 ГБ, один раз на сервер
 docker compose up -d --build  # db, app, worker, tusd, nginx, certbot
 docker compose ps             # app — healthy, остальные — Up
 ```
@@ -66,13 +68,13 @@ docker compose up -d --build   # миграции базы применяютс�
 ### Модели (один раз на сервер)
 Только официальные источники; контрольные суммы — рядом с моделями.
 ```bash
-# GigaAM-v3 (TASK-01): v3_rnnt, v3_e2e_rnnt + токенизатор, vad -> /data/models/gigaam
-sudo mkdir -p /data/models/gigaam && sudo chown -R 1000:1000 /data/models
-cp /data/bench/models/{v3_rnnt.ckpt,v3_e2e_rnnt.ckpt,v3_e2e_rnnt_tokenizer.model,vad.ckpt} /data/models/gigaam/
-#   (или bench/setup.sh на новом сервере; SHA-256 — bench/results/asr-models.json)
-# эмбеддинги мемов: USER-bge-m3, Hugging Face deepvk/USER-bge-m3, ревизия 0cc6cfe48e260fb0474c753087a69369e88709ae
-deploy/fetch-embed.sh deepvk/USER-bge-m3 0cc6cfe48e260fb0474c753087a69369e88709ae   # -> /data/models/embed/USER-bge-m3 (+SHA256SUMS)
+./deploy/fetch-models.sh
+#  GigaAM-v3 (v3_rnnt, v3_e2e_rnnt + токенизатор, vad) официальным загрузчиком (проверяет MD5) в образе worker
+#    -> /data/models/gigaam, затем SHA-256 по bench/results/asr-models.json (TASK-01)
+#  эмбеддинги мемов USER-bge-m3: Hugging Face deepvk/USER-bge-m3, ревизия 0cc6cfe48e260fb0474c753087a69369e88709ae
+#    -> /data/models/embed/USER-bge-m3 (+ REVISION, SHA256SUMS); уже скачанные не качаются заново
 ```
+Проверено с чистого клона 28.11.2026 (TASK-06): ≈ 5 мин, суммы совпали с моделями рабочего сервера.
 
 ### Конвейер без сайта
 ```bash
